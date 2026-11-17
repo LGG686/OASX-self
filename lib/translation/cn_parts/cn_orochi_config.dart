@@ -15,11 +15,8 @@ final Map<String, String> _cn_orochi_config = {
   'exp_100_buff_enable_help': '启用100%经验加成',
   'soul_buff_enable': '开启御魂加成',
   'soul_buff_enable_help': '会在庭院开始的时候设置加成',
-  'auto_switch_soul_orochi_help': '各层使用独立的御魂预设',
   'ten_switch': '十层御魂配置',
-  'ten_switch_help': '基于数字索引',
   'eleven_switch': '十一层御魂配置',
-  'eleven_switch_help': '基于数字索引，悲鸣',
   'twelve_switch': '十二层御魂配置',
-  'twelve_switch_help': '基于数字索引，神罚',
+  'thirteen_switch': '十三层御魂配置',
 };

@@ -95,20 +95,26 @@ class _ArgumentViewState extends State<ArgumentView> {
           ),
         );
       }
-      if (landscape) {
-        return Row(
+      final field = landscape
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 12),
+                Expanded(child: form),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [title, form],
+            );
+      if (model.uiDescriptionBelow && model.descriptionText.isNotEmpty) {
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: title),
-            const SizedBox(width: 12),
-            Expanded(child: form),
-          ],
+          children: [field, _description()],
         ).padding(bottom: 8);
       }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [title, form],
-      ).padding(bottom: 8);
+      return field.padding(bottom: 8);
     });
   }
 
@@ -120,14 +126,16 @@ class _ArgumentViewState extends State<ArgumentView> {
           widget.label ?? model.label,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
-        if (model.descriptionText.isNotEmpty)
-          SelectableText(
-            model.descriptionText,
-            style: Theme.of(context).textTheme.bodySmall,
-          ).padding(top: 4),
+        if (!model.uiDescriptionBelow && model.descriptionText.isNotEmpty)
+          _description(),
       ],
     );
   }
+
+  Widget _description() => SelectableText(
+    model.descriptionText,
+    style: Theme.of(context).textTheme.bodySmall,
+  ).padding(top: 4);
 
   Widget _buildFormSection() {
     final errorText = _argsController.fieldError(

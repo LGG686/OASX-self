@@ -396,11 +396,14 @@ final Map<String, String> _us_general_battle_config = {
 };
 
 final Map<String, String> _us_switch_soul = {
+  'quick_switch_soul_config': 'QuickSwitchSoul',
+  'boss_quick_switch_soul_config': 'Boss QuickSwitchSoul',
+  'switch_group_team': 'Soul preset selection',
   'switch_group_team_help':
-      '''The initial value is not suitable; you need to set it according to your own situation. 
-'1,2' indicates the first preset group and the second team. 
-Please use a comma from the English input method. 
-Preset groups support [1-7], and preset teams support [1-4]''',
+      '''Enter a group and a preset separated by a comma. Each can be a position or a name. Names use OCR.
+For example, 1,2 selects group 1 and preset 2. Kegon,3 selects preset 3 in the group named Kegon.
+Use double quotes around numeric names, for example Kegon,"3".
+Group positions are 1–7 and preset positions are 1–4.''',
   'enable_switch_by_name_help':
       'This is another way to switch souls. Compared to the method above, it supports more presets, but similarly, you still need to ensure that the preset team is in a locked state',
 };

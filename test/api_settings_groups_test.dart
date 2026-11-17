@@ -40,6 +40,53 @@ void main() {
     },
   );
   testWidgets(
+    'preset instructions can appear below the final input in landscape',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = Get.put(ArgsController());
+      addTearDown(Get.reset);
+      controller.groupsName.value = ['presets'];
+      controller.groupsData.value = {
+        'presets': GroupsModel(
+          groupName: 'presets',
+          members: [
+            ArgumentModel.fromJson({
+              'name': 'first_preset',
+              'type': 'string',
+              'value': '1,2',
+            }),
+            ArgumentModel.fromJson({
+              'name': 'last_preset',
+              'type': 'string',
+              'value': '3,4',
+              'description': 'Preset format',
+              'ui_description_below': true,
+            }),
+          ],
+        ),
+      };
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(
+            body: Args(scriptName: 'TEST', taskName: 'PresetTask'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final inputs = find.byType(TextFormField);
+      final instructions = find.text('Preset format');
+      expect(inputs, findsNWidgets(2));
+      expect(instructions, findsOneWidget);
+      expect(
+        tester.getTopLeft(instructions).dy,
+        greaterThan(tester.getBottomLeft(inputs.last).dy),
+      );
+    },
+  );
+  testWidgets(
     'hidden backend layout control preserves layout and server can disable it',
     (tester) async {
       final controller = Get.put(ArgsController());

@@ -476,6 +476,7 @@ class ArgumentModel {
   dynamic value;
   final String type;
   final String? description;
+  final bool uiDescriptionBelow;
   final List<String>? enumEnum;
   final dynamic minimum;
   final dynamic maximum;
@@ -498,6 +499,7 @@ class ArgumentModel {
     this.uiTaskList,
     this.exclusiveGroups = const [],
     this.uiHidden = false,
+    this.uiDescriptionBelow = false,
   });
 
   factory ArgumentModel.fromJson(Map<String, dynamic> json) {
@@ -514,6 +516,7 @@ class ArgumentModel {
           : json['value'],
       type: type,
       uiHidden: json['ui_hidden'] == true,
+      uiDescriptionBelow: json['ui_description_below'] == true,
       displayTitle: json['title'] as String?,
       uiText: json['ui_text'] is Map
           ? Map<String, dynamic>.from(json['ui_text'])
