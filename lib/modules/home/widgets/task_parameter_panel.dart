@@ -93,7 +93,27 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
                 }
                 if (snapshot.hasError) {
                   return Center(
-                    child: Text('${I18n.error.tr}: ${snapshot.error}'),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          I18n.argsLoadFailed.tr,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${I18n.error.tr}: ${snapshot.error}',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: _reloadCurrentTask,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(I18n.retry.tr),
+                        ),
+                      ],
+                    ),
                   );
                 }
                 return Args(
@@ -155,7 +175,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
     _reloadSerial++;
     final scope = widget.controller.linkedScopeScriptsFor(script);
     setState(() {
-      _startLoad(script, task, scope, force: true);
+      _startLoad(script, task, scope, force: true, fresh: true);
     });
     await _loadFuture;
   }
@@ -165,6 +185,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
     String task,
     List<String> scope, {
     bool force = false,
+    bool fresh = false,
   }) {
     _scriptName = script;
     _taskName = task;
@@ -180,6 +201,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
       task: _taskName,
       stagingMode: true,
       scopeScripts: scope,
+      fresh: fresh,
       saveArgumentOverride: (config, task, group, argument, type, value) {
         return widget.controller.applyLinkedSetArgument(
           config: config,

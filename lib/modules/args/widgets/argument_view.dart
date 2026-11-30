@@ -30,7 +30,6 @@ class ArgumentView extends StatefulWidget {
 
 class _ArgumentViewState extends State<ArgumentView> {
   Timer? timer;
-  bool landscape = true;
   late final TextEditingController _textController;
   late final FocusNode _focusNode;
 
@@ -69,7 +68,6 @@ class _ArgumentViewState extends State<ArgumentView> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      landscape = MediaQuery.of(context).orientation == Orientation.landscape;
       _syncTextController();
       final title = _title();
       final form = _buildFormSection();
@@ -95,20 +93,25 @@ class _ArgumentViewState extends State<ArgumentView> {
           ),
         );
       }
-      if (landscape) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: title),
-            const SizedBox(width: 12),
-            Expanded(child: form),
-          ],
-        ).padding(bottom: 8);
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [title, form],
-      ).padding(bottom: 8);
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 480;
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 12),
+                Expanded(child: form),
+              ],
+            ).padding(bottom: 8);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [title, form],
+          ).padding(bottom: 8);
+        },
+      );
     });
   }
 

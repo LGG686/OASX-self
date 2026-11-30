@@ -250,6 +250,8 @@ final Map<String, String> _us_ui = {
   I18n.argsMinValue: 'Min value',
   I18n.argsMaxValue: 'Max value',
   I18n.argsUnsavedPrompt: 'There are unsaved changes. Discard them?',
+  I18n.argsEmpty: 'No configurable parameters for this task',
+  I18n.argsLoadFailed: 'Failed to load parameters',
   I18n.taskManage: 'Task Manager',
   I18n.taskManageTitle: 'Task Manager',
   I18n.taskSearchHint: 'Search tasks',

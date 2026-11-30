@@ -213,6 +213,10 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
         ]),
       );
     }
-    return ExpansionTileGroup(spaceBetweenItem: 10, children: sections);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: sections,
+    );
   }
 }

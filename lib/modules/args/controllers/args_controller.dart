@@ -46,6 +46,7 @@ class ArgsController extends GetxController {
     List<String> scopeScripts = const [],
     SaveArgumentCallback? saveArgumentOverride,
     Map<String, dynamic>? initialGroups,
+    bool fresh = false,
   }) async {
     _loadedConfig = config;
     _loadedTask = task;
@@ -58,7 +59,8 @@ class ArgsController extends GetxController {
 
     final groupsMap = <String, GroupsModel>{};
     final names = <String>[];
-    final json = initialGroups ?? await ApiClient().getScriptTask(config, task);
+    final json = initialGroups ??
+        await ApiClient().getScriptTask(config, task, fresh: fresh);
     for (final entry in json.entries) {
       names.add(entry.key);
       final arguments = <ArgumentModel>[];

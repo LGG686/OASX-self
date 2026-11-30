@@ -136,95 +136,87 @@ class Args extends StatelessWidget {
           }
         }
       }
-      final content = LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: constraints.maxWidth),
-              child: layout != null
-                  ? ApiSettingsGroups(
-                      args: this,
-                      script: selectedScript,
-                      task: selectedTask,
-                      groupNames: groupNames,
-                      layout: layout,
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ExpansionTileGroup(
-                          spaceBetweenItem: 10,
-                          children: groupNames
-                              .where((name) => !taskLists.containsKey(name))
-                              .map(
-                                (name) => ExpansionTileItem(
-                                  key: ValueKey<String>(
-                                    'args-group-$selectedScript-$selectedTask-$name',
-                                  ),
-                                  initiallyExpanded: true,
-                                  isHasTopBorder: false,
-                                  isHasBottomBorder: false,
-                                  backgroundColor: _groupBackgroundColor(
-                                    context,
-                                    selectedScript,
-                                    selectedTask,
-                                    name,
-                                  ),
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.circular(10),
-                                  ),
-                                  title:
-                                      <Widget>[
-                                        if (groupDraggable)
-                                          _buildGroupDragHandle(
-                                            context,
-                                            selectedScript,
-                                            selectedTask,
-                                            name,
-                                          ),
-                                        Text(_groupTitle(name)),
-                                      ].toRow(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                      ),
-                                  children: _children(
-                                    groupName: name,
-                                    selectedScript: selectedScript,
-                                    selectedTask: selectedTask,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                        for (final entry in taskLists.entries)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: ApiTaskList(
-                              key: ValueKey(
-                                '$selectedScript-$selectedTask-${entry.key}',
-                              ),
-                              title: _groupTitle(entry.key),
-                              script: selectedScript,
-                              task: selectedTask,
-                              data: entry.value,
-                              onChanged: (data) {
-                                controller.stageArgumentChange(
-                                  entry.key,
-                                  'task_list',
-                                  data,
-                                  'task_list',
-                                );
-                                controller.groupsData.refresh();
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
+      final plainGroupItems = groupNames
+          .where((name) => !taskLists.containsKey(name))
+          .map(
+            (name) => ExpansionTileItem(
+              key: ValueKey<String>(
+                'args-group-$selectedScript-$selectedTask-$name',
+              ),
+              initiallyExpanded: true,
+              isHasTopBorder: false,
+              isHasBottomBorder: false,
+              backgroundColor: _groupBackgroundColor(
+                context,
+                selectedScript,
+                selectedTask,
+                name,
+              ),
+              borderRadius: const BorderRadius.all(Radius.circular(10)),
+              title: <Widget>[
+                if (groupDraggable)
+                  _buildGroupDragHandle(
+                    context,
+                    selectedScript,
+                    selectedTask,
+                    name,
+                  ),
+                Text(_groupTitle(name)),
+              ].toRow(
+                mainAxisAlignment: MainAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+              ),
+              children: _children(
+                groupName: name,
+                selectedScript: selectedScript,
+                selectedTask: selectedTask,
+              ),
             ),
-          );
-        },
+          )
+          .toList();
+      final hasAnyContent =
+          layout != null || plainGroupItems.isNotEmpty || taskLists.isNotEmpty;
+      final content = SizedBox(
+        width: double.infinity,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          child: !hasAnyContent
+              ? Center(child: Text(I18n.argsEmpty.tr))
+              : layout != null
+              ? ApiSettingsGroups(
+                  args: this,
+                  script: selectedScript,
+                  task: selectedTask,
+                  groupNames: groupNames,
+                  layout: layout,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 10,
+                  children: [
+                    ...plainGroupItems,
+                    for (final entry in taskLists.entries)
+                      ApiTaskList(
+                        key: ValueKey(
+                          '$selectedScript-$selectedTask-${entry.key}',
+                        ),
+                        title: _groupTitle(entry.key),
+                        script: selectedScript,
+                        task: selectedTask,
+                        data: entry.value,
+                        onChanged: (data) {
+                          controller.stageArgumentChange(
+                            entry.key,
+                            'task_list',
+                            data,
+                            'task_list',
+                          );
+                          controller.groupsData.refresh();
+                        },
+                      ),
+                  ],
+                ),
+        ),
       );
       if (!stagingMode) {
         return content;

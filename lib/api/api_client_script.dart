@@ -56,7 +56,10 @@ extension ApiClientScriptX on ApiClient {
         options: fresh ? _noCacheOptions() : null,
       ),
     );
-    return res.data ?? {};
+    if (!res.isSuccess || res.data is! Map) {
+      throw StateError(res.error ?? '任务配置读取失败');
+    }
+    return Map<String, dynamic>.from(res.data);
   }
 
   /// Persists one task argument through the generic value endpoint.

@@ -576,13 +576,17 @@ extension HomeDashboardWorkspaceX on HomeDashboardController {
     if (cached != null) {
       return cached;
     }
-    final taskData = await ApiClient().getScriptTask(
-      normalizedScript,
-      normalizedTask,
-    );
-    final supported = taskData.isNotEmpty;
-    _taskAvailabilityCache[cacheKey] = supported;
-    return supported;
+    try {
+      final taskData = await ApiClient().getScriptTask(
+        normalizedScript,
+        normalizedTask,
+      );
+      final supported = taskData.isNotEmpty;
+      _taskAvailabilityCache[cacheKey] = supported;
+      return supported;
+    } catch (_) {
+      return false;
+    }
   }
 
   void _ensureActiveScript(List<ScriptModel> candidates) {

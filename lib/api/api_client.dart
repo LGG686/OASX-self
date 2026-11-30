@@ -93,7 +93,7 @@ class ApiClient {
       allowPostMethod: false,
     );
     NetOptions.instance
-        .setConnectTimeout(const Duration(seconds: 3))
+        .setConnectTimeout(const Duration(seconds: 10))
         .enableLogger(false)
         .addInterceptor(DioCacheInterceptor(options: _cacheOptions))
         .addInterceptor(ApiInterceptor())

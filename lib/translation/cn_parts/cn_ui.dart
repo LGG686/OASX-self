@@ -314,5 +314,7 @@ final Map<String, String> _cn_ui = {
   I18n.argsMinValue: '最小值',
   I18n.argsMaxValue: '最大值',
   I18n.argsUnsavedPrompt: '当前有未保存的修改，是否放弃？',
+  I18n.argsEmpty: '当前任务暂无可配置的参数',
+  I18n.argsLoadFailed: '参数读取失败',
   I18n.success: '成功',
 };
