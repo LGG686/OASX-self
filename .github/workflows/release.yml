@@ -3,8 +3,8 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: "发行版 tag（如 v1.0.2；勾选发布时必填，不填只出 artifact）"
+      version:
+        description: "版本号（如 1.0.4；自动生成 v1.0.4 tag，勾选发布时填，不填只出 artifact）"
         required: false
         default: ""
       auto_publish:
@@ -25,12 +25,13 @@ jobs:
   create_release:
     name: Release metadata
     # 恒跑：为三个构建 job 提供 build_name/build_number；
-    # 仅在勾选 auto_publish 且填了 release_tag 时才创建 release。
+    # 仅在勾选 auto_publish 且填了 version 时才创建 release。
     runs-on: ubuntu-latest
     outputs:
       build_name: ${{ steps.meta.outputs.build_name }}
       build_number: ${{ steps.meta.outputs.build_number }}
       asset_tag: ${{ steps.meta.outputs.asset_tag }}
+      tag_name: ${{ steps.meta.outputs.tag_name }}
       do_release: ${{ steps.meta.outputs.do_release }}
     steps:
       - name: Checkout code
@@ -45,20 +46,21 @@ jobs:
         id: meta
         shell: bash
         run: |
-          tag_name="${{ inputs.release_tag }}"
-          if [[ -n "$tag_name" ]]; then
-            version_core="${tag_name#v}"
-            build_name="${version_core%%+*}"
-            build_number="$(python -c 'import pathlib,re; print(re.search(r"^version:.*\+(\d+)", pathlib.Path("pubspec.yaml").read_text(), re.M).group(1))')"
+          raw_version="${{ inputs.version }}"
+          version_core="${raw_version#v}"
+          if [[ -n "$version_core" ]]; then
+            tag_name="v${version_core}"
+            build_name="$version_core"
+            build_number="${GITHUB_RUN_NUMBER}"
             prerelease="false"
-            if [[ "$tag_name" == *-* ]]; then
-              build_number="${GITHUB_RUN_NUMBER}"
+            if [[ "$version_core" == *-* ]]; then
               prerelease="true"
             fi
             do_release="true"
           else
-            # 不发布：版本号取 pubspec，构建号用本次 run，产物名带 run 号区分
+            # 不发布：版本号取 pubspec 占位，构建号用本次 run，产物名带 run 号区分
             version_line="$(python -c 'import pathlib,re; print(re.search(r"^version:\s*(\S+)", pathlib.Path("pubspec.yaml").read_text(), re.M).group(1))')"
+            tag_name=""
             build_name="${version_line%%+*}"
             build_number="${GITHUB_RUN_NUMBER}"
             prerelease="true"
@@ -70,6 +72,7 @@ jobs:
             echo "build_name=$build_name"
             echo "build_number=$build_number"
             echo "asset_tag=$asset_tag"
+            echo "tag_name=$tag_name"
             echo "prerelease=$prerelease"
             echo "do_release=$do_release"
           } >> "$GITHUB_OUTPUT"
@@ -83,7 +86,7 @@ jobs:
         if: steps.meta.outputs.do_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-          TAG_NAME: ${{ inputs.release_tag }}
+          TAG_NAME: ${{ steps.meta.outputs.tag_name }}
           PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         shell: bash
         run: |
@@ -237,7 +240,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         shell: pwsh
         run: |
-          gh release upload "${{ inputs.release_tag }}" `
+          gh release upload "${{ needs.create_release.outputs.tag_name }}" `
             "${{ steps.package.outputs.asset_path }}" `
             --repo "$env:GITHUB_REPOSITORY" `
             --clobber
@@ -320,7 +323,7 @@ jobs:
         shell: bash
         run: |
           for abi in armeabi-v7a arm64-v8a; do
-            gh release upload "${{ inputs.release_tag }}" \
+            gh release upload "${{ needs.create_release.outputs.tag_name }}" \
               "${{ steps.prepare_android_assets.outputs.release_dir }}/oasx_${ASSET_TAG}_${abi}.apk" \
               --repo "$GITHUB_REPOSITORY" --clobber
           done
@@ -348,7 +351,9 @@ jobs:
 
       # 挂载路径是 /gui/，base-href 必须一致，静态资源才能按相对路径命中
       - name: Build web
-        run: flutter build web --release --base-href /gui/
+        run: flutter build web --release --base-href /gui/ \
+          --build-name "${{ needs.create_release.outputs.build_name }}" \
+          --build-number "${{ needs.create_release.outputs.build_number }}"
 
       - name: Pack bundle
         run: |
@@ -397,7 +402,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
-          gh release upload "${{ inputs.release_tag }}" \
+          gh release upload "${{ needs.create_release.outputs.tag_name }}" \
             oasx-web.zip --repo "$GITHUB_REPOSITORY" --clobber
 
   publish_release:
@@ -417,7 +422,7 @@ jobs:
       - name: Verify assets and publish
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
-          TAG_NAME: ${{ inputs.release_tag }}
+          TAG_NAME: ${{ needs.create_release.outputs.tag_name }}
         shell: bash
         run: |
           gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --json assets > release-assets.json
