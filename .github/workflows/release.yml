@@ -369,16 +369,32 @@ jobs:
 
       - name: Write web metadata
         # 生成一份小的构建元数据，与网页包同时上传；App 检查更新只拉它，不下载整个网页包。
+        # 指纹对网页产物内容计算，排除每次构建都会变的 Flutter 元数据，代码不变指纹就不变。
         run: |
           python3 - <<'PY'
-          import json, pathlib, subprocess
+          import hashlib, json, pathlib, subprocess
           web = pathlib.Path("build/web")
           version = json.loads((web / "version.json").read_text())
-          build_id = (web / ".last_build_id").read_text().strip()
+          # .last_build_id 与 version.json 含每次构建随机/递增编号，不反映代码内容，排除
+          excluded = {".last_build_id", "version.json"}
+          files = sorted(
+              (p for p in web.rglob("*")
+               if p.is_file() and p.relative_to(web).as_posix() not in excluded),
+              key=lambda p: p.relative_to(web).as_posix(),
+          )
+          digest = hashlib.sha256()
+          for p in files:
+              rel = p.relative_to(web).as_posix()
+              digest.update(rel.encode("utf-8"))
+              digest.update(b"\0")
+              digest.update(p.read_bytes())
+              digest.update(b"\0")
+          fingerprint = digest.hexdigest()
           meta = {
               "version": version.get("version", ""),
               "build_number": str(version.get("build_number", "")),
-              "build_id": build_id,
+              "build_id": fingerprint,
+              "fingerprint": fingerprint,
               "sha": subprocess.run(
                   ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
               ).stdout.strip(),
