@@ -1,5 +1,15 @@
 part of args;
 
+Widget _settingHint(ArgumentModel model, Widget child) {
+  final text = model.descriptionText.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (text.isEmpty) return child;
+  final chars = text.characters;
+  return Tooltip(
+    message: chars.length <= 20 ? text : '${chars.take(19)}…',
+    child: child,
+  );
+}
+
 class ArgumentView extends StatefulWidget {
   const ArgumentView({
     required this.setArgument,
@@ -74,9 +84,9 @@ class _ArgumentViewState extends State<ArgumentView> {
       final title = _title();
       final form = _buildFormSection();
       if (widget.compact) {
-        return Tooltip(
-          message: model.descriptionText,
-          child: LayoutBuilder(
+        return _settingHint(
+          model,
+          LayoutBuilder(
             builder: (context, constraints) => Row(
               children: [
                 Expanded(child: Text('${widget.label ?? model.label}：')),
@@ -97,7 +107,7 @@ class _ArgumentViewState extends State<ArgumentView> {
       }
       final field = landscape
           ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(child: title),
                 const SizedBox(width: 12),
@@ -108,34 +118,16 @@ class _ArgumentViewState extends State<ArgumentView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [title, form],
             );
-      if (model.uiDescriptionBelow && model.descriptionText.isNotEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [field, _description()],
-        ).padding(bottom: 8);
-      }
-      return field.padding(bottom: 8);
+      return _settingHint(model, field).padding(bottom: 8);
     });
   }
 
   Widget _title() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(
-          widget.label ?? model.label,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        if (!model.uiDescriptionBelow && model.descriptionText.isNotEmpty)
-          _description(),
-      ],
+    return SelectableText(
+      widget.label ?? model.label,
+      style: Theme.of(context).textTheme.bodyMedium,
     );
   }
-
-  Widget _description() => SelectableText(
-    model.descriptionText,
-    style: Theme.of(context).textTheme.bodySmall,
-  ).padding(top: 4);
 
   Widget _buildFormSection() {
     final errorText = _argsController.fieldError(

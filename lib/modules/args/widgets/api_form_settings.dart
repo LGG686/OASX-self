@@ -159,20 +159,25 @@ class _ApiFormSettingsState extends State<ApiFormSettings> {
                     : settingsText(node['label']),
               );
       case 'csv':
-        return model == null ? const SizedBox.shrink() : csvInput(node);
+        return model == null
+            ? const SizedBox.shrink()
+            : _settingHint(model, csvInput(node));
       case 'selection':
         if (model == null) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: SettingsSelectionRow(
-            title: node['label'] == null
-                ? model.label
-                : settingsText(node['label']),
-            options: model.enumEnum ?? const [],
-            value: ArgumentModel.normalizeMultiEnumValue(model.value),
-            exclusiveGroups: model.exclusiveGroups,
-            labelBuilder: model.optionLabel,
-            onChanged: (value) => save(name!, value),
+          child: _settingHint(
+            model,
+            SettingsSelectionRow(
+              title: node['label'] == null
+                  ? model.label
+                  : settingsText(node['label']),
+              options: model.enumEnum ?? const [],
+              value: ArgumentModel.normalizeMultiEnumValue(model.value),
+              exclusiveGroups: model.exclusiveGroups,
+              labelBuilder: model.optionLabel,
+              onChanged: (value) => save(name!, value),
+            ),
           ),
         );
       case 'mode':

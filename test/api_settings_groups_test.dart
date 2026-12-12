@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -40,7 +41,7 @@ void main() {
     },
   );
   testWidgets(
-    'preset instructions can appear below the final input in landscape',
+    'preset instructions appear on hover even with legacy placement flags',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 700);
       tester.view.devicePixelRatio = 1;
@@ -65,6 +66,17 @@ void main() {
               'description': 'Preset format',
               'ui_description_below': true,
             }),
+            ArgumentModel.fromJson({
+              'name': 'enabled',
+              'type': 'boolean',
+              'value': false,
+            }),
+            ArgumentModel.fromJson({
+              'name': 'mark_type',
+              'type': 'enum',
+              'enumEnum': ['a', 'b'],
+              'value': 'a',
+            }),
           ],
         ),
       };
@@ -79,11 +91,29 @@ void main() {
       final inputs = find.byType(TextFormField);
       final instructions = find.text('Preset format');
       expect(inputs, findsNWidgets(2));
+      final labels = find.byType(SelectableText);
+      final controls = [
+        inputs.first,
+        inputs.last,
+        find.byType(Checkbox),
+        find.byType(DropdownButtonFormField<String>),
+      ];
+      for (var i = 0; i < controls.length; i++) {
+        expect(
+          tester.getCenter(labels.at(i)).dy,
+          closeTo(tester.getCenter(controls[i]).dy, 0.5),
+        );
+      }
+      expect(instructions, findsNothing);
+      expect(find.byTooltip('Preset format'), findsOneWidget);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer();
+      await mouse.moveTo(tester.getCenter(inputs.last));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
       expect(instructions, findsOneWidget);
-      expect(
-        tester.getTopLeft(instructions).dy,
-        greaterThan(tester.getBottomLeft(inputs.last).dy),
-      );
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
     },
   );
   testWidgets(
