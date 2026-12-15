@@ -93,7 +93,7 @@ class LogCenterErrorView extends StatelessWidget {
                       color: Theme.of(context).colorScheme.surfaceContainerLow,
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(6),
                         side: BorderSide(
                           color: Theme.of(
                             context,
@@ -111,7 +111,7 @@ class LogCenterErrorView extends StatelessWidget {
                             color: Theme.of(
                               context,
                             ).colorScheme.error.withValues(alpha: .08),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Icon(
                             Icons.error_outline_rounded,
@@ -148,9 +148,7 @@ class LogCenterErrorView extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
         onPressed: () => controller.loadErrorList(),
         child: Text(I18n.homeLogLoadOlder.tr),

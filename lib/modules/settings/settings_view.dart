@@ -1,3 +1,4 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -61,6 +62,10 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   void initState() {
     super.initState();
+    if (PlatformUtils.isWindows) {
+      final art = _sections.removeAt(0);
+      _sections.add(art);
+    }
     _scrollController.addListener(_handleScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -80,6 +85,7 @@ class _SettingsViewState extends State<SettingsView> {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformUtils.isWindows) return _windowsSettings(context);
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final body = SafeArea(
       child: LayoutBuilder(
@@ -111,6 +117,183 @@ class _SettingsViewState extends State<SettingsView> {
     );
   }
 
+  Widget _windowsSettings(BuildContext context) {
+    final base = Theme.of(context);
+    final theme = desktopControls(base, translucent: !widget.standalone);
+    final colors = theme.colorScheme;
+    final background = colors.surface;
+    final chosen = colors.secondaryContainer;
+
+    return Theme(
+      data: theme,
+      child: Builder(
+        builder: (ctx) {
+          final panel = LayoutBuilder(
+            builder: (ctx, c) {
+              final side = c.maxWidth >= 790;
+              final split = c.maxWidth >= 1430;
+              const icons = [
+                Icons.person_outline,
+                Icons.dns_outlined,
+                Icons.tune_rounded,
+                Icons.image_outlined,
+              ];
+              Widget entry(int i) {
+                final selected = i == (_selectedSectionIndex ?? 0);
+                return Material(
+                  color: selected ? chosen : Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _scrollToSection(i),
+                    child: Container(
+                      height: 39,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        border: side
+                            ? Border(
+                                left: BorderSide(
+                                  color: selected
+                                      ? colors.primary
+                                      : Colors.transparent,
+                                  width: 2,
+                                ),
+                              )
+                            : Border(
+                                bottom: BorderSide(
+                                  color: selected
+                                      ? colors.primary
+                                      : Colors.transparent,
+                                  width: 2,
+                                ),
+                              ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            icons[i],
+                            size: 17,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _sections[i].navTitleBuilder(),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              Widget section(int index) => Padding(
+                key: _sections[index].key,
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _sections[index].cardBuilder(),
+              );
+              final list = Scrollbar(
+                controller: _scrollController,
+                child: NotificationListener<UserScrollNotification>(
+                  onNotification: (n) {
+                    if (!_isAutoScrolling &&
+                        n.direction != ScrollDirection.idle) {
+                      _lockSelectionToClickedNav = false;
+                    }
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    key: _scrollViewKey,
+                    padding: EdgeInsets.all(side ? 20 : 12),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: split ? 1800 : 940,
+                        ),
+                        child: split
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      children: [section(0), section(1)],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 18),
+                                  Expanded(
+                                    child: Column(
+                                      children: [section(2), section(3)],
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: List.generate(
+                                  _sections.length,
+                                  section,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              final items = List.generate(_sections.length, entry);
+              if (!side) {
+                return Column(
+                  children: [
+                    SizedBox(
+                      height: 42,
+                      child: ListView(
+                        primary: false,
+                        scrollDirection: Axis.horizontal,
+                        children: items,
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(child: list),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  SizedBox(
+                    width: 184,
+                    child: ColoredBox(
+                      color: background,
+                      child: ListView(
+                        primary: false,
+                        padding: const EdgeInsets.only(top: 10),
+                        children: items,
+                      ),
+                    ),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: list),
+                ],
+              );
+            },
+          );
+          if (!widget.standalone) return panel;
+          return Scaffold(
+            appBar: buildPlatformAppBar(
+              ctx,
+              routePath: '/settings',
+              compactCaption: true,
+            ),
+            body: SafeArea(child: panel),
+          );
+        },
+      ),
+    );
+  }
+
   void _handleLeaveSettings() {
     if (_hasHandledLeave) {
       return;
@@ -127,6 +310,12 @@ class _SettingsViewState extends State<SettingsView> {
   }
 
   void _syncSelectedSectionByViewport() {
+    if (PlatformUtils.isWindows &&
+        _scrollController.hasClients &&
+        _scrollController.offset < 1) {
+      if (_selectedSectionIndex != 0) setState(() => _selectedSectionIndex = 0);
+      return;
+    }
     final sectionIndex = _findCurrentSectionIndex();
     if (sectionIndex == _selectedSectionIndex) {
       return;
@@ -193,6 +382,19 @@ class _SettingsViewState extends State<SettingsView> {
     });
 
     _isAutoScrolling = true;
+    if (PlatformUtils.isWindows) {
+      final viewport = _scrollViewKey.currentContext?.findRenderObject();
+      final item = targetContext.findRenderObject();
+      if (viewport is RenderBox && item is RenderBox) {
+        final delta =
+            item.localToGlobal(Offset.zero).dy -
+            viewport.localToGlobal(Offset.zero).dy;
+        if (delta >= 0 && delta + item.size.height <= viewport.size.height) {
+          _isAutoScrolling = false;
+          return;
+        }
+      }
+    }
     await Scrollable.ensureVisible(
       targetContext,
       duration: const Duration(milliseconds: 260),

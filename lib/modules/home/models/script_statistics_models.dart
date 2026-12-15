@@ -23,27 +23,21 @@ enum ScriptStatisticsChartMetric {
 }
 
 /// Sort fields supported by the statistics chart.
-enum ScriptStatisticsChartSortField {
-  data,
-  time,
-}
+enum ScriptStatisticsChartSortField { data, time }
 
 /// Available date list returned by `/stats/{config_name}/dates`.
 class ScriptStatisticsDateList {
   /// Creates a date list model.
-  ScriptStatisticsDateList({
-    required this.scriptName,
-    required this.dates,
-  });
+  ScriptStatisticsDateList({required this.scriptName, required this.dates});
 
   /// Builds the model from server JSON.
   factory ScriptStatisticsDateList.fromJson(Map<String, dynamic> json) {
     final rawDates = json['dates'];
     final dates = rawDates is List
         ? rawDates
-            .map((item) => item.toString().trim())
-            .where((item) => item.isNotEmpty)
-            .toList()
+              .map((item) => item.toString().trim())
+              .where((item) => item.isNotEmpty)
+              .toList()
         : <String>[];
     return ScriptStatisticsDateList(
       scriptName: _readString(json['script_name']),
@@ -85,14 +79,15 @@ class ScriptStatisticsBattleSummary {
 class ScriptTaskRunRecord {
   /// Creates a run interval from parsed values.
   ScriptTaskRunRecord({
+    this.status = '',
     required this.startTimeText,
     required this.endTimeText,
     required this.durationSeconds,
     required this.battle,
     required DateTime? startTime,
     required DateTime? endTime,
-  })  : _startTime = startTime,
-        _endTime = endTime;
+  }) : _startTime = startTime,
+       _endTime = endTime;
 
   /// Builds a run interval from server JSON.
   factory ScriptTaskRunRecord.fromJson(Map<String, dynamic> json) {
@@ -100,6 +95,7 @@ class ScriptTaskRunRecord {
     final startTimeText = _readString(json['start_time']);
     final endTimeText = _readString(json['end_time']);
     return ScriptTaskRunRecord(
+      status: _readString(json['status']),
       startTimeText: startTimeText,
       endTimeText: endTimeText,
       durationSeconds: _readDouble(json['duration_seconds']),
@@ -118,6 +114,7 @@ class ScriptTaskRunRecord {
 
   /// Raw end time text.
   final String endTimeText;
+  final String status;
 
   /// Run duration in seconds.
   final double durationSeconds;
@@ -145,7 +142,7 @@ class ScriptTaskRunRecord {
 
   /// Stable key used to restore a selected run after updates.
   String get selectionKey {
-    return '$startTimeText|$endTimeText|$durationSeconds|$battleCount';
+    return '$startTimeText|$endTimeText|$durationSeconds|$battleCount|$status';
   }
 
   /// Whether the run contains a valid start and end time.
@@ -180,13 +177,12 @@ class ScriptTaskStatistics {
     final runsJson = json['runs'];
     final runs = runsJson is List
         ? runsJson
-            .whereType<Map>()
-            .map(
-              (item) => ScriptTaskRunRecord.fromJson(
-                item.cast<String, dynamic>(),
-              ),
-            )
-            .toList()
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    ScriptTaskRunRecord.fromJson(item.cast<String, dynamic>()),
+              )
+              .toList()
         : <ScriptTaskRunRecord>[];
     runs.sort((left, right) {
       final leftTime = left.startTime;
@@ -377,9 +373,9 @@ class ScriptStatisticsUpdate {
       changedTasks: _readTasks(json['changed_tasks']),
       removedTasks: removedTasks is List
           ? removedTasks
-              .map((item) => item.toString().trim())
-              .where((item) => item.isNotEmpty)
-              .toList()
+                .map((item) => item.toString().trim())
+                .where((item) => item.isNotEmpty)
+                .toList()
           : <String>[],
     );
   }
@@ -450,11 +446,9 @@ bool statisticsMetricUsesDuration(ScriptStatisticsChartMetric metric) {
   return switch (metric) {
     ScriptStatisticsChartMetric.totalDuration ||
     ScriptStatisticsChartMetric.battleAvgDuration ||
-    ScriptStatisticsChartMetric.avgRunDuration =>
-      true,
+    ScriptStatisticsChartMetric.avgRunDuration => true,
     ScriptStatisticsChartMetric.runCount ||
-    ScriptStatisticsChartMetric.battleCount =>
-      false,
+    ScriptStatisticsChartMetric.battleCount => false,
   };
 }
 
@@ -462,12 +456,10 @@ bool statisticsMetricUsesDuration(ScriptStatisticsChartMetric metric) {
 bool statisticsMetricUsesBattleFilter(ScriptStatisticsChartMetric metric) {
   return switch (metric) {
     ScriptStatisticsChartMetric.battleCount ||
-    ScriptStatisticsChartMetric.battleAvgDuration =>
-      true,
+    ScriptStatisticsChartMetric.battleAvgDuration => true,
     ScriptStatisticsChartMetric.totalDuration ||
     ScriptStatisticsChartMetric.runCount ||
-    ScriptStatisticsChartMetric.avgRunDuration =>
-      false,
+    ScriptStatisticsChartMetric.avgRunDuration => false,
   };
 }
 
@@ -537,8 +529,9 @@ DateTime? _tryParseDateTime(String value) {
   if (normalized.isEmpty) {
     return null;
   }
-  final isoText =
-      normalized.contains('T') ? normalized : normalized.replaceFirst(' ', 'T');
+  final isoText = normalized.contains('T')
+      ? normalized
+      : normalized.replaceFirst(' ', 'T');
   return DateTime.tryParse(isoText);
 }
 

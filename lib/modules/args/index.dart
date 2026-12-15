@@ -153,8 +153,10 @@ class Args extends StatelessWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ExpansionTileGroup(
-                          spaceBetweenItem: 10,
+                        // ExpansionTileGroup replaces its internal keys on every
+                        // update, detaching the editor and its IME connection.
+                        Column(
+                          spacing: 10,
                           children: groupNames
                               .where((name) => !taskLists.containsKey(name))
                               .map(
@@ -233,6 +235,7 @@ class Args extends StatelessWidget {
         children: [
           Expanded(child: content),
           ArgsDraftBar(
+            editor: _controller,
             scriptName: selectedScript,
             taskName: selectedTask,
             onCancel: onCancel,
@@ -333,7 +336,9 @@ class Args extends StatelessWidget {
 }
 
 class ArgsDraftBar extends StatelessWidget {
+  final ArgsController? editor;
   const ArgsDraftBar({
+    this.editor,
     super.key,
     required this.scriptName,
     required this.taskName,
@@ -347,7 +352,7 @@ class ArgsDraftBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final controller = Get.find<ArgsController>();
+      final controller = editor ?? Get.find<ArgsController>();
       final dirtyCount = controller.dirtyFieldKeys.length;
       final scopeCount = controller.scopeScriptCount.value;
       final pendingCount = dirtyCount * scopeCount;

@@ -8,12 +8,14 @@ class _DeployYamlErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SelectableText(
-        message,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
-      ).paddingAll(16),
+      child: SingleChildScrollView(
+        child: SelectableText(
+          message,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.error,
+          ),
+        ).paddingAll(16),
+      ),
     );
   }
 }

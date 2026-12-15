@@ -1,3 +1,4 @@
+import 'package:oasx/utils/platform_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -32,8 +33,10 @@ class _IllustrationSettingsCardState extends State<IllustrationSettingsCard> {
 
   @override
   Widget build(BuildContext context) => Card(
-    elevation: 2,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    elevation: PlatformUtils.isWindows ? 0 : 2,
+    shape: PlatformUtils.isWindows
+        ? null
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Obx(

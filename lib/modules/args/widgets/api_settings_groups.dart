@@ -90,7 +90,7 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
   }) {
     final group = sources.isEmpty ? id : sources.first['name'] as String;
     return ExpansionTileItem(
-      key: ValueKey('api-${widget.script}-$id'),
+      key: ValueKey('api-${widget.script}-${widget.task}-$id'),
       initiallyExpanded: true,
       isHasTopBorder: false,
       isHasBottomBorder: false,
@@ -216,6 +216,6 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
         ]),
       );
     }
-    return ExpansionTileGroup(spaceBetweenItem: 10, children: sections);
+    return Column(spacing: 10, children: sections);
   }
 }

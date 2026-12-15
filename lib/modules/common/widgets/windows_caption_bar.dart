@@ -11,19 +11,21 @@ const double _compactActionWidth = 48;
 class WindowsCaptionBar extends StatefulWidget implements PreferredSizeWidget {
   const WindowsCaptionBar({
     super.key,
+    this.compact = false,
     required this.brightness,
     this.onMenuPressed,
     this.routePath,
     this.trailingActions = const [],
   });
 
+  final bool compact;
   final Brightness brightness;
   final VoidCallback? onMenuPressed;
   final String? routePath;
   final List<Widget> trailingActions;
 
   @override
-  Size get preferredSize => const Size.fromHeight(50);
+  Size get preferredSize => Size.fromHeight(compact ? 40 : 50);
 
   @override
   State<WindowsCaptionBar> createState() => _WindowsCaptionBarState();
@@ -133,6 +135,7 @@ class _WindowsCaptionBarState extends State<WindowsCaptionBar>
   }
 
   bool _shouldHideTrailingActions(double maxWidth) {
+    if (widget.routePath == '/home') return false;
     if (widget.trailingActions.isEmpty) {
       return false;
     }

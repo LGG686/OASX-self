@@ -18,6 +18,7 @@ class TaskCatalogPanel extends StatefulWidget {
     required this.onOpenTask,
     required this.onQuickRun,
     required this.onQuickWait,
+    this.searchFocus,
     this.gridLayout = false,
     this.inlineParameters = true,
   });
@@ -27,6 +28,7 @@ class TaskCatalogPanel extends StatefulWidget {
   final Future<void> Function(String taskName) onOpenTask;
   final Future<void> Function(String taskName) onQuickRun;
   final Future<void> Function(String taskName) onQuickWait;
+  final FocusNode? searchFocus;
   final bool gridLayout;
   final bool inlineParameters;
 
@@ -126,16 +128,7 @@ class _TaskCatalogPanelState extends State<TaskCatalogPanel> {
                 key: const PageStorageKey<String>('home-task-catalog-list'),
                 controller: _scrollController,
                 itemCount: sections.length,
-                separatorBuilder: (context, index) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.outlineVariant.withValues(alpha: 0.7),
-                  ),
-                ),
+                separatorBuilder: (_, _) => const SizedBox(height: 1),
                 itemBuilder: (context, index) => _CatalogSectionCard(
                   controller: widget.controller,
                   sourceScriptName: widget.scriptModel.name,
@@ -168,6 +161,7 @@ class _TaskCatalogPanelState extends State<TaskCatalogPanel> {
   Widget _buildToolbar() {
     final searchField = TextField(
       controller: _searchController,
+      focusNode: widget.searchFocus,
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded),
@@ -376,7 +370,8 @@ class _CatalogSectionTitle extends StatelessWidget {
     return Row(
       children: [
         if (dragEnabled) ...[
-          Draggable<ConfigDragPayload>(
+          LongPressDraggable<ConfigDragPayload>(
+            delay: const Duration(milliseconds: 320),
             data: payload,
             feedback: DragCopyFeedback(label: payload.displayLabel),
             onDragStarted: () => controller.startConfigDrag(payload),
@@ -384,7 +379,7 @@ class _CatalogSectionTitle extends StatelessWidget {
             onDraggableCanceled: (_, __) => controller.clearConfigDrag(),
             onDragEnd: (_) => controller.clearConfigDrag(),
             child: Icon(
-              Icons.drag_indicator_outlined,
+              Icons.folder_open_outlined,
               color: isDraggingGroup
                   ? Theme.of(context).colorScheme.primary
                   : null,
@@ -473,14 +468,8 @@ class _CatalogTaskRow extends StatelessWidget {
         style: Theme.of(context).textTheme.bodySmall,
       );
       return Material(
-        color:
-            (task.enabled
-                    ? Theme.of(context).colorScheme.primaryContainer
-                    : Theme.of(context).colorScheme.surfaceContainerHigh)
-                .withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(9),
+        color: isDraggingTask ? dragColor : Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
           onTap: () => onOpenTask(task.name),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -495,7 +484,8 @@ class _CatalogTaskRow extends StatelessWidget {
                 const SizedBox(width: 4),
                 Expanded(
                   child: dragEnabled
-                      ? Draggable<ConfigDragPayload>(
+                      ? LongPressDraggable<ConfigDragPayload>(
+                          delay: const Duration(milliseconds: 320),
                           data: payload,
                           feedback: DragCopyFeedback(
                             label: payload.displayLabel,
@@ -569,7 +559,8 @@ class _CatalogTaskRow extends StatelessWidget {
                 const SizedBox(width: 22, height: 22),
               const SizedBox(width: 10),
               dragEnabled
-                  ? Draggable<ConfigDragPayload>(
+                  ? LongPressDraggable<ConfigDragPayload>(
+                      delay: const Duration(milliseconds: 320),
                       data: payload,
                       feedback: DragCopyFeedback(label: payload.displayLabel),
                       onDragStarted: () => controller.startConfigDrag(payload),
@@ -615,14 +606,12 @@ class _EnableIcon extends StatelessWidget {
       );
     }
     final scheme = Theme.of(context).colorScheme;
-    final icon = enabled
-        ? Icons.check_circle_rounded
-        : Icons.radio_button_unchecked_rounded;
+    final icon = enabled ? Icons.check_box : Icons.check_box_outline_blank;
     final color = enabled ? scheme.onSurface : scheme.onSurfaceVariant;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: () => onTap(!enabled),
-      child: Icon(icon, color: color, size: 22),
+      child: Icon(icon, color: color, size: 17),
     );
   }
 }
@@ -688,7 +677,7 @@ class _CatalogSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveExpanded = forceExpanded || expanded;
     final scheme = Theme.of(context).colorScheme;
-    final cardColor = Theme.of(context).cardColor;
+    final cardColor = scheme.surface;
     final isDraggingGroup =
         activeDragPayload?.matchesTaskCatalogGroup(
           sourceScriptName,
@@ -698,21 +687,16 @@ class _CatalogSectionCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: isDraggingGroup
-          ? scheme.primaryContainer.withValues(alpha: 0.35)
-          : effectiveExpanded
-          ? cardColor
-          : scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
-      ),
+      color: isDraggingGroup ? scheme.primaryContainer : cardColor,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
       child: Column(
         children: [
           InkWell(
             onTap: forceExpanded ? null : onToggleExpanded,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
               child: Row(
                 children: [
                   Expanded(
@@ -741,18 +725,18 @@ class _CatalogSectionCard extends StatelessWidget {
               color: scheme.outlineVariant.withValues(alpha: 0.45),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 0, 0, 3),
               child: gridLayout
                   ? LayoutBuilder(
                       builder: (context, constraints) => GridView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 2),
                         itemCount: section.tasks.length,
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: constraints.maxWidth >= 270 ? 2 : 1,
-                          mainAxisExtent: 42,
-                          mainAxisSpacing: 6,
+                          crossAxisCount: constraints.maxWidth >= 480 ? 2 : 1,
+                          mainAxisExtent: 34,
+                          mainAxisSpacing: 0,
                           crossAxisSpacing: 6,
                         ),
                         itemBuilder: (context, index) => _gridTask(index),

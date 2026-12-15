@@ -1,3 +1,4 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -58,9 +59,12 @@ class OasSettingsCard extends StatelessWidget {
 }
 
 void notifyTest() {
-  Get.defaultDialog(
-    title: I18n.notifyTest.tr,
-    content: const NotifyTest(),
+  Get.dialog(
+    DesktopDialog(
+      title: I18n.notifyTest.tr,
+      icon: Icons.notifications_outlined,
+      child: const NotifyTest(),
+    ),
   );
 }
 

@@ -1,3 +1,4 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/gestures.dart';
@@ -48,10 +49,12 @@ class OASXApp extends StatelessWidget {
       builder: (context) {
         return GetMaterialApp(
           debugShowCheckedModeBanner: false,
-          builder: (context, child) => IllustrationBackdrop(
-            service: Get.find<IllustrationService>(),
-            child: DevicePreview.appBuilder(context, child),
-          ),
+          builder: (context, child) => PlatformUtils.isWindows
+              ? DevicePreview.appBuilder(context, child)
+              : IllustrationBackdrop(
+                  service: Get.find<IllustrationService>(),
+                  child: DevicePreview.appBuilder(context, child),
+                ),
           scrollBehavior: GlobalBehavior(),
           translations: Messages(),
           locale: localeService.currentLocale,
@@ -59,8 +62,8 @@ class OASXApp extends StatelessWidget {
           title: 'OASX',
           initialRoute: Routes.initial,
           getPages: Routes.routes,
-          theme: lightTheme,
-          darkTheme: darkTheme,
+          theme: desktopControls(lightTheme),
+          darkTheme: desktopControls(darkTheme),
         );
       },
     );

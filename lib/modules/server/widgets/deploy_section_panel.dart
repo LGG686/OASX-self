@@ -12,7 +12,12 @@ import 'package:oasx/translation/i18n_content.dart';
 /// Displays deploy.yaml editing as a collapsible panel matching log panels.
 class DeploySectionPanel extends StatefulWidget {
   /// Creates one deploy configuration panel.
-  const DeploySectionPanel({super.key, required this.maxHeight});
+  const DeploySectionPanel({
+    super.key,
+    required this.maxHeight,
+    this.docked = false,
+  });
+  final bool docked;
 
   /// Maximum content height for the YAML editor.
   final double maxHeight;
@@ -36,43 +41,107 @@ class _DeploySectionPanelState extends State<DeploySectionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return GetX<ServerController>(builder: (controller) {
-      final authenticated = controller.rootPathAuthenticated.value;
-      return Card(
-        margin: const EdgeInsets.fromLTRB(0, 0, 0, 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _DeploySectionHeader(
-              authenticated: authenticated,
-              collapsed: _collapsed,
-              canSave: authenticated && _editorController.canSave,
-              canExport: authenticated && !_editorController.hasUnsavedChanges,
-              onToggle: _toggleCollapsed,
-              onImport: _showImportDialog,
-              onExport: _exportDeployFile,
-              onCopy: _editorController.copy,
-              onSave: _editorController.save,
-            ),
-            if (authenticated && !_collapsed) ...[
+    return GetX<ServerController>(
+      builder: (controller) {
+        final authenticated = controller.rootPathAuthenticated.value;
+        if (widget.docked) {
+          return Column(
+            children: [
+              SizedBox(
+                height: 42,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 14),
+                    const Icon(Icons.description_outlined, size: 17),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _editorController.hasUnsavedChanges
+                            ? 'deploy.yaml   •   未保存'
+                            : 'deploy.yaml',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: I18n.importDeployFile.tr,
+                      icon: const Icon(Icons.file_download_outlined, size: 18),
+                      onPressed: authenticated ? _showImportDialog : null,
+                    ),
+                    IconButton(
+                      tooltip: I18n.exportDeployFile.tr,
+                      icon: const Icon(Icons.file_upload_outlined, size: 18),
+                      onPressed:
+                          authenticated && !_editorController.hasUnsavedChanges
+                          ? _exportDeployFile
+                          : null,
+                    ),
+                    IconButton(
+                      tooltip: '复制配置',
+                      icon: const Icon(Icons.content_copy, size: 17),
+                      onPressed: _editorController.canSave
+                          ? _editorController.copy
+                          : null,
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.save_outlined, size: 17),
+                      onPressed: _editorController.canSave
+                          ? _editorController.save
+                          : null,
+                      label: const Text('保存'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+              ),
               const Divider(height: 1),
-              _buildDeployYamlEditor(widget.maxHeight - 50),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, c) => _buildDeployYamlEditor(c.maxHeight),
+                ),
+              ),
             ],
-          ],
-        ),
-      );
-    });
+          );
+        }
+        return Card(
+          margin: const EdgeInsets.fromLTRB(0, 0, 0, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _DeploySectionHeader(
+                authenticated: authenticated,
+                collapsed: _collapsed,
+                canSave: authenticated && _editorController.canSave,
+                canExport:
+                    authenticated && !_editorController.hasUnsavedChanges,
+                onToggle: _toggleCollapsed,
+                onImport: _showImportDialog,
+                onExport: _exportDeployFile,
+                onCopy: _editorController.copy,
+                onSave: _editorController.save,
+              ),
+              if (authenticated && !_collapsed) ...[
+                const Divider(height: 1),
+                _buildDeployYamlEditor(widget.maxHeight - 50),
+              ],
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildDeployYamlEditor(double maxHeight) {
-    return GetX<ServerController>(builder: (controller) {
-      return DeployYamlEditor(
-        content: controller.deployContent.value,
-        maxHeight: maxHeight,
-        onSave: controller.writeDeploy,
-        controller: _editorController,
-      );
-    });
+    return GetX<ServerController>(
+      builder: (controller) {
+        return DeployYamlEditor(
+          navigation: widget.docked,
+          content: controller.deployContent.value,
+          maxHeight: maxHeight,
+          onSave: controller.writeDeploy,
+          controller: _editorController,
+        );
+      },
+    );
   }
 
   void _toggleCollapsed() {
@@ -165,9 +234,9 @@ class _DeploySectionHeader extends StatelessWidget {
           if (!authenticated)
             Text(
               I18n.rootPathIncorrect.tr,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.error,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colorScheme.error),
             ).paddingOnly(right: 8),
           IconButton(
             tooltip: I18n.importDeployFile.tr,

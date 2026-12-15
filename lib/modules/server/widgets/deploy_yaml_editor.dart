@@ -16,6 +16,7 @@ class DeployYamlEditor extends StatefulWidget {
   /// Creates one deploy.yaml editor.
   const DeployYamlEditor({
     super.key,
+    this.navigation = false,
     required this.content,
     required this.maxHeight,
     required this.onSave,
@@ -23,6 +24,7 @@ class DeployYamlEditor extends StatefulWidget {
   });
 
   /// Source deploy.yaml content.
+  final bool navigation;
   final String content;
 
   /// Maximum editor height from the containing layout.
@@ -39,6 +41,7 @@ class DeployYamlEditor extends StatefulWidget {
 }
 
 class _DeployYamlEditorState extends State<DeployYamlEditor> {
+  int _selectedSection = 0;
   late DeployYamlDocument _document;
   late String _savedContent;
   final Map<int, TextEditingController> _controllers = {};
@@ -87,20 +90,126 @@ class _DeployYamlEditorState extends State<DeployYamlEditor> {
     if (!_document.hasEditableValues) {
       return Center(child: Text(I18n.noData.tr));
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-      children: [
-        for (final node in _visibleCardNodes)
-          _DeployYamlNodeView(
-            node: node,
-            level: 0,
-            controllerOf: _controllerOf,
-            focusNodeOf: _focusNodeOf,
-            onChanged: _updateValue,
-            isCollapsed: _isCollapsed,
-            onToggleSection: _toggleSection,
-          ),
-      ],
+    final nodes = _visibleCardNodes.toList();
+    Widget section(DeployYamlNode node) => _DeployYamlNodeView(
+      node: node,
+      level: 0,
+      controllerOf: _controllerOf,
+      focusNodeOf: _focusNodeOf,
+      onChanged: _updateValue,
+      isCollapsed: _isCollapsed,
+      onToggleSection: _toggleSection,
+    );
+    if (!widget.navigation || nodes.length < 2) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: nodes.map(section).toList(),
+      );
+    }
+    final active = _selectedSection.clamp(0, nodes.length - 1);
+    final colors = Theme.of(context).colorScheme;
+    void select(int index) {
+      FocusScope.of(context).unfocus();
+      setState(() => _selectedSection = index);
+    }
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= 740;
+        final editor = ListView(
+          key: PageStorageKey('deploy-$active'),
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+          children: [
+            Align(
+              alignment: Alignment.topLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 940),
+                child: section(nodes[active]),
+              ),
+            ),
+          ],
+        );
+        if (!wide) {
+          return Column(
+            children: [
+              SizedBox(
+                height: 34,
+                child: ListView(
+                  primary: false,
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final (index, node) in nodes.indexed)
+                      Material(
+                        color: active == index
+                            ? colors.secondaryContainer
+                            : colors.surface,
+                        child: InkWell(
+                          onTap: () => select(index),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Center(child: Text(node.key)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(child: editor),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(
+              width: 184,
+              child: ListView(
+                primary: false,
+                padding: const EdgeInsets.only(top: 6),
+                children: [
+                  for (final (index, node) in nodes.indexed)
+                    Material(
+                      color: index == active
+                          ? colors.secondaryContainer
+                          : colors.surface,
+                      child: InkWell(
+                        onTap: () => select(index),
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                width: 2,
+                                color: index == active
+                                    ? colors.primary
+                                    : Colors.transparent,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.folder_open_outlined, size: 17),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  node.key,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: editor),
+          ],
+        );
+      },
     );
   }
 

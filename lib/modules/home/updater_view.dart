@@ -1,196 +1,135 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:styled_widget/styled_widget.dart';
 
 import 'package:oasx/api/update_info_model.dart';
 import 'package:oasx/api/api_client.dart';
 
 import 'package:oasx/translation/i18n_content.dart';
 
-class UpdaterView extends StatelessWidget {
-  const UpdaterView({Key? key}) : super(key: key);
-
+class UpdaterView extends StatefulWidget {
+  const UpdaterView({super.key, this.load});
+  final Future<UpdateInfoModel> Function()? load;
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<UpdateInfoModel>(
-      future: ApiClient().getUpdateInfo(),
-      builder: (BuildContext context, AsyncSnapshot<UpdateInfoModel> snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CircularProgressIndicator();
-        } else if (snapshot.hasError) {
-          return Text('Error: ${snapshot.error}');
-        } else {
-          UpdateInfoModel data = snapshot.data!;
-          return SingleChildScrollView(
-            child: content(data, context).paddingAll(20),
-          );
-        }
-      },
-    );
-  }
+  State<UpdaterView> createState() => _UpdaterViewState();
+}
 
-  Widget content(UpdateInfoModel data, BuildContext context) {
-    Widget title = <Widget>[
-      data.isUpdate!
-          ? const Icon(Icons.cloud_download)
-          : const Icon(Icons.cloud_off, color: Colors.green),
-      data.isUpdate!
-          ? Text(
-              I18n.findOasNewVersion.tr,
-              style: Theme.of(context).textTheme.titleMedium,
-            )
-          : Text(
-              I18n.oasLatestVersion.tr,
-              style: Theme.of(context).textTheme.titleMedium,
+class _UpdaterViewState extends State<UpdaterView> {
+  late Future<UpdateInfoModel> request = load();
+  Future<UpdateInfoModel> load() =>
+      widget.load?.call() ?? ApiClient().getUpdateInfo();
+  bool updating = false;
+  @override
+  Widget build(BuildContext context) => FutureBuilder<UpdateInfoModel>(
+    future: request,
+    builder: (ctx, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final data = snapshot.data;
+      if (data == null || data.isUpdate == null) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined),
+            const SizedBox(height: 12),
+            const Text('无法获取 OAS 版本信息，请检查后端连接。'),
+            TextButton.icon(
+              onPressed: () => setState(() => request = load()),
+              icon: const Icon(Icons.refresh),
+              label: Text(I18n.retry.tr),
             ),
-      const SizedBox(width: 20),
-      Text(
-        '${I18n.currentBranch.tr}: ${data.branch}',
-        style: Theme.of(context).textTheme.titleMedium,
-        textAlign: TextAlign.center,
-      ).constrained(height: 26),
-      TextButton(
-        onPressed: () {
-          ApiClient().getExecuteUpdate();
-        },
-        child: Text(I18n.executeUpdate.tr),
-      ),
-    ].toRow(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      separator: const SizedBox(width: 10),
-    );
-    Table differTable = Table(
-      border: tableBorder,
-      textBaseline: TextBaseline.alphabetic,
-      columnWidths: columnWidths,
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        differHead(context),
-        genTableRow(data.currentCommit!, differ: true, localRepo: true),
-        genTableRow(data.latestCommit!, differ: true),
-      ],
-    );
-    Widget scrollableTitle = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: title,
-    );
-    Widget scrollableDifferTable = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: differTable,
-    );
-    Table submitHistory = Table(
-      border: tableBorder,
-      columnWidths: historyColumnWidths,
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: submitHistoryData(data, context),
-    );
-    Widget scrollableSubmitHistory = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: submitHistory,
-    );
-    return <Widget>[
-      scrollableTitle,
-      scrollableDifferTable,
-      Text(
-        I18n.detailedSubmissionHistory.tr,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      scrollableSubmitHistory,
-    ].toColumn(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      separator: const SizedBox(height: 10),
-    );
-  }
-
-  String sha1(String data) {
-    return data.substring(0, 7);
-  }
-
-  TableRow genTableRow(
-    List<String> data, {
-    bool differ = false,
-    bool localRepo = false,
-  }) {
-    return TableRow(
-      children: [
-        Text(sha1(data[0])).paddingAll(10),
-        Text(data[1]).paddingAll(10),
-        Text(data[2], overflow: TextOverflow.ellipsis, maxLines: 2)
-            .paddingAll(10),
-        Text(data[3], overflow: TextOverflow.ellipsis, maxLines: 2)
-            .paddingAll(10),
-        if (differ)
-          localRepo
-              ? Text(I18n.localRepo.tr).paddingAll(10)
-              : Text(I18n.remoteRepo.tr).paddingAll(10),
-      ],
-    );
-  }
-
-  TableBorder get tableBorder =>
-      TableBorder.all(color: Colors.grey, width: 1, style: BorderStyle.solid);
-
-  Map<int, TableColumnWidth> get columnWidths => const {
-    0: FixedColumnWidth(80.0),
-    1: FixedColumnWidth(80.0),
-    2: FixedColumnWidth(130.0),
-    3: FixedColumnWidth(200.0),
-    4: FixedColumnWidth(80.0),
-  };
-
-  Map<int, TableColumnWidth> get historyColumnWidths => const {
-    0: FixedColumnWidth(80.0),
-    1: FixedColumnWidth(80.0),
-    2: FixedColumnWidth(130.0),
-    3: FixedColumnWidth(280.0),
-  };
-
-  TableRow differHead(BuildContext context) => TableRow(
-    children: [
-      Text('SHA1', style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text(I18n.author.tr, style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text(I18n.submitTime.tr, style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text(I18n.submitInfo.tr, style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text('Repo', style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-    ],
+          ],
+        );
+      }
+      final colors = Theme.of(context).colorScheme;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Icon(
+                data.isUpdate!
+                    ? Icons.cloud_download_outlined
+                    : Icons.check_circle_outline,
+                color: colors.primary,
+              ),
+              Text(
+                data.isUpdate!
+                    ? I18n.findOasNewVersion.tr
+                    : I18n.oasLatestVersion.tr,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text('${I18n.currentBranch.tr}  ${data.branch ?? "—"}'),
+              FilledButton.icon(
+                onPressed: updating
+                    ? null
+                    : () async {
+                        setState(() => updating = true);
+                        try {
+                          await ApiClient().getExecuteUpdate();
+                        } finally {
+                          if (mounted) setState(() => updating = false);
+                        }
+                      },
+                icon: const Icon(Icons.system_update_alt, size: 17),
+                label: Text(I18n.executeUpdate.tr),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (data.currentCommit != null)
+            _commit(data.currentCommit!, I18n.localRepo.tr),
+          if (data.latestCommit != null)
+            _commit(data.latestCommit!, I18n.remoteRepo.tr),
+          const SizedBox(height: 18),
+          Text(
+            I18n.detailedSubmissionHistory.tr,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final row in data.commit ?? const <List<String>>[])
+            _commit(row, ''),
+        ],
+      );
+    },
   );
-
-  TableRow historyHead(BuildContext context) => TableRow(
-    children: [
-      Text('SHA1', style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text(I18n.author.tr, style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text(I18n.submitTime.tr, style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-      Text(I18n.submitInfo.tr, style: Theme.of(context).textTheme.titleMedium)
-          .paddingAll(10),
-    ],
-  );
-
-  List<TableRow> submitHistoryData(data, BuildContext context) {
-    List<TableRow> result = data.commit!
-        .map((e) => genHistoryTableRow(e))
-        .toList()
-        .cast<TableRow>();
-    result.insert(0, historyHead(context));
-    return result;
-  }
-
-  TableRow genHistoryTableRow(List<String> data) {
-    return TableRow(
-      children: [
-        Text(sha1(data[0])).paddingAll(10),
-        Text(data[1]).paddingAll(10),
-        Text(data[2], overflow: TextOverflow.ellipsis, maxLines: 2)
-            .paddingAll(10),
-        Text(data[3]).paddingAll(10),
-      ],
+  Widget _commit(List<String> row, String repo) {
+    final colors = Theme.of(context).colorScheme;
+    final hash = row.firstOrNull ?? '';
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              if (repo.isNotEmpty) Text(repo),
+              Tooltip(
+                message: hash,
+                child: SelectableText(
+                  hash.length > 7 ? hash.substring(0, 7) : hash,
+                  style: TextStyle(
+                    fontFamily: 'Consolas',
+                    color: colors.primary,
+                  ),
+                ),
+              ),
+              if (row.length > 1) Text(row[1]),
+              if (row.length > 2)
+                Text(row[2], style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+          if (row.length > 3) SelectableText(row[3]),
+        ],
+      ),
     );
   }
 }

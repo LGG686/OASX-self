@@ -32,7 +32,7 @@ class LogCenterToolbar extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [_tabSwitch()],
+      children: [_tabSwitch(context)],
     );
   }
 
@@ -67,29 +67,59 @@ class LogCenterToolbar extends StatelessWidget {
 
   /// Returns whether wrapping can affect the current log text.
   bool _shouldShowWrapAction() {
-    return controller.activeTab.value == ScriptLogBrowserTab.info;
+    return controller.activeTab.value == ScriptLogBrowserTab.info ||
+        controller.errorDetailVisible.value;
   }
 
   /// Builds the info/error tab selector.
-  Widget _tabSwitch() {
-    return Obx(
-      () => SegmentedButton<ScriptLogBrowserTab>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(
-            value: ScriptLogBrowserTab.info,
-            label: Text(I18n.homeLogInfoTab.tr),
+  Widget _tabSwitch(BuildContext context) => Obx(
+    () => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final t in ScriptLogBrowserTab.values)
+          InkWell(
+            onTap: () => controller.selectTab(t),
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    width: 2,
+                    color: controller.activeTab.value == t
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.transparent,
+                  ),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    t == ScriptLogBrowserTab.info
+                        ? Icons.terminal
+                        : Icons.error_outline,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    t == ScriptLogBrowserTab.info
+                        ? '运行日志'
+                        : '错误 ${controller.errorItems.length}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: controller.activeTab.value == t
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          ButtonSegment(
-            value: ScriptLogBrowserTab.error,
-            label: Text(I18n.homeLogErrorTab.tr),
-          ),
-        ],
-        selected: {controller.activeTab.value},
-        onSelectionChanged: (values) => controller.selectTab(values.first),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 
   Widget _autoScrollButton() {
     final enabled = controller.autoScroll.value;

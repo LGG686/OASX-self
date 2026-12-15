@@ -202,7 +202,12 @@ extension ApiClientLogsX on ApiClient {
   }
 
   Options _noCacheOptions({ResponseType? responseType}) {
-    final cacheOptions = _cacheOptions.copyWith(policy: CachePolicy.noCache);
+    // The decoder sends response options across an isolate boundary. Never
+    // include the shared file store's in-flight locks in uncached requests.
+    final cacheOptions = CacheOptions(
+      store: MemCacheStore(),
+      policy: CachePolicy.noCache,
+    );
     return Options(
       extra: cacheOptions.toExtra(),
       headers: const {'Cache-Control': 'no-cache', 'Pragma': 'no-cache'},

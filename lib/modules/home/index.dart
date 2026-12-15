@@ -26,6 +26,33 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   final scriptService = Get.find<ScriptService>();
   final controller = Get.find<HomeDashboardController>();
+  bool _startupRequested = false;
+  bool get _workbenchReady =>
+      !controller.isStartupChecking.value &&
+      controller.startupLoadingMessage.value.isEmpty &&
+      !controller.isStartupConnectionFailed.value &&
+      _startupRequested;
+
+  void _openSettings() {
+    final dispatch = controller.dockCommand;
+    if (_workbenchReady && dispatch != null) {
+      dispatch('settings');
+    } else {
+      Get.toNamed('/settings');
+    }
+  }
+
+  Widget _statusText() {
+    final script = controller.activeScriptModel;
+    return Text(
+      script == null
+          ? ''
+          : '${script.name}   ·   已启用 ${controller.enabledTaskNamesFor(script).length} 项',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
   bool _isAddingScript = false;
   bool _isRefreshingScripts = false;
 
@@ -56,7 +83,9 @@ class _HomeViewState extends State<HomeView> {
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.checkStartupConnection();
+      if (!mounted) return;
+      setState(() => _startupRequested = true);
+      unawaited(controller.checkStartupConnection());
     });
   }
 
@@ -87,10 +116,57 @@ class _HomeViewState extends State<HomeView> {
     }
 
     return Scaffold(
+      backgroundColor: PlatformUtils.isWindows
+          ? (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xff111213)
+                : Colors.white)
+          : null,
       appBar: buildPlatformAppBar(
         context,
         routePath: '/home',
-        trailingActions: PlatformUtils.usesDesktopLayout
+        compactCaption: PlatformUtils.isWindows,
+        trailingActions: PlatformUtils.isWindows
+            ? [
+                Obx(
+                  () => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_workbenchReady) ...[
+                        if (MediaQuery.sizeOf(context).width > 810)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 220),
+                            child: _statusText(),
+                          ),
+                        for (final action in const [
+                          ('back', '后退', Icons.arrow_back),
+                          ('forward', '前进', Icons.arrow_forward),
+                          ('side', '实例与任务', Icons.view_sidebar_outlined),
+                          ('logs', '日志', Icons.vertical_align_bottom),
+                        ])
+                          IconButton(
+                            tooltip: action.$2,
+                            icon: Icon(action.$3, size: 18),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                controller.dockCommand?.call(action.$1),
+                          ),
+                      ],
+                      IconButton(
+                        key: ValueKey(
+                          _workbenchReady
+                              ? 'home-settings'
+                              : 'startup-settings',
+                        ),
+                        tooltip: I18n.setting.tr,
+                        icon: const Icon(Icons.settings_outlined, size: 19),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _openSettings,
+                      ),
+                    ],
+                  ),
+                ),
+              ]
+            : PlatformUtils.usesDesktopLayout
             ? [
                 IconButton(
                   tooltip: I18n.setting.tr,

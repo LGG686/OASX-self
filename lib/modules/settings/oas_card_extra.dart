@@ -1,9 +1,8 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:styled_widget/styled_widget.dart';
 
 import 'package:oasx/modules/home/updater_view.dart';
 import 'package:oasx/modules/settings/controllers/settings_controller.dart';
@@ -17,31 +16,28 @@ class AutoScriptButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: () {
-        Get.defaultDialog(
-          title: I18n.autoRunScriptList.tr,
-          content: const SingleChildScrollView(
-            child: AutoScriptDialogContent(),
-          ).constrained(maxHeight: 250).card(),
+        Get.dialog(
+          DesktopDialog(
+            title: I18n.autoRunScriptList.tr,
+            icon: Icons.play_circle_outline,
+            width: 450,
+            child: const AutoScriptDialogContent(),
+          ),
         );
       },
-      icon: const Icon(Icons.settings_rounded),
+      icon: const Icon(Icons.settings_outlined, size: 19),
     );
   }
 }
 
 void updater() {
-  final screenWidth = Get.width;
-  final screenHeight = Get.height;
-  final proportionalWidth = screenWidth * 0.8;
-  final proportionalHeight = screenHeight * 0.7;
-  const contentIdealMaxWidth = 700.0;
-  final finalMaxWidth = min(contentIdealMaxWidth, proportionalWidth);
-  final finalMaxHeight = proportionalHeight;
-
-  Get.defaultDialog(
-    title: I18n.updater.tr,
-    content: const UpdaterView()
-        .constrained(maxWidth: finalMaxWidth, maxHeight: finalMaxHeight),
+  Get.dialog(
+    DesktopDialog(
+      title: I18n.updater.tr,
+      icon: Icons.system_update_alt,
+      width: 820,
+      child: const UpdaterView(),
+    ),
   );
 }
 
@@ -52,8 +48,11 @@ void killServer() {
   Get.dialog(
     Obx(() {
       final killing = isKilling.value;
-      return AlertDialog(
-        title: Text(I18n.areYouSureKill.tr),
+      return DesktopDialog(
+        title: '结束 OAS 服务',
+        icon: Icons.power_settings_new,
+        canClose: !killing,
+        width: 430,
         actions: [
           TextButton(
             onPressed: killing
@@ -71,13 +70,15 @@ void killServer() {
                 : () async {
                     isKilling.value = true;
                     var closedByTimeout = false;
-                    final autoCloseTimer =
-                        Timer(const Duration(seconds: 5), () {
-                      closedByTimeout = true;
-                      if (Get.isDialogOpen ?? false) {
-                        Get.back();
-                      }
-                    });
+                    final autoCloseTimer = Timer(
+                      const Duration(seconds: 5),
+                      () {
+                        closedByTimeout = true;
+                        if (Get.isDialogOpen ?? false) {
+                          Get.back();
+                        }
+                      },
+                    );
                     try {
                       final success = await settingsController.killServer();
                       if (success) {
@@ -102,6 +103,7 @@ void killServer() {
                 : Text(I18n.confirm.tr),
           ),
         ],
+        child: Text(I18n.areYouSureKill.tr),
       );
     }),
     barrierDismissible: false,
@@ -114,24 +116,27 @@ class AutoScriptDialogContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scriptService = Get.find<ScriptService>();
-    final scriptList = scriptService.scriptModelMap.keys.toList()..sort();
-    return scriptList
-        .map((item) {
-          return Obx(() {
-            return <Widget>[
-              Expanded(
-                child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-              Checkbox(
-                value: scriptService.autoScriptList.contains(item),
-                onChanged: (nv) => scriptService.updateAutoScript(item, nv),
-              ),
-            ]
-                .toRow(mainAxisAlignment: MainAxisAlignment.spaceBetween)
-                .paddingSymmetric(vertical: 4, horizontal: 8);
-          });
-        })
-        .toList()
-        .toColumn(mainAxisSize: MainAxisSize.min);
+    return Obx(() {
+      final scripts = scriptService.scriptModelMap.keys.toList()..sort();
+      if (scripts.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Center(child: Text(I18n.noData.tr)),
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final name in scripts)
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(name, overflow: TextOverflow.ellipsis),
+              value: scriptService.autoScriptList.contains(name),
+              onChanged: (v) => scriptService.updateAutoScript(name, v),
+            ),
+        ],
+      );
+    });
   }
 }

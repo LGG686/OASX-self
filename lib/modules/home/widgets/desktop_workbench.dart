@@ -1,4 +1,18 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
+import 'package:oasx/modules/args/index.dart'
+    show DateTimePicker, ArgsController;
+import 'package:oasx/service/dock_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import 'dart:async';
+import 'package:oasx/modules/log/script_log_browser_controller.dart';
+import 'dart:math' as math;
+import 'package:oasx/service/script_service.dart';
+import 'package:oasx/modules/common/widgets/illustration_backdrop.dart';
+import 'package:oasx/modules/settings/settings_view.dart';
+
+import 'package:oasx/service/illustration_service.dart';
+import 'package:oasx/service/theme_service.dart';
+import 'package:oasx/utils/platform_utils.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -20,6 +34,9 @@ import 'package:oasx/modules/home/widgets/analysis_panel.dart';
 import 'package:oasx/modules/home/widgets/workbench_sidebar_panel.dart';
 import 'package:oasx/translation/i18n_content.dart';
 
+import 'windows_tool_pane.dart';
+part 'windows_dock.dart';
+
 /// Fade only decorative surfaces; preserve text, status colors and illustration settings.
 ThemeData desktopWorkbenchTheme(ThemeData theme) {
   final colors = theme.colorScheme;
@@ -39,11 +56,11 @@ ThemeData desktopWorkbenchTheme(ThemeData theme) {
     cardTheme: theme.cardTheme.copyWith(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: fade(theme.cardTheme.color ?? colors.surfaceContainerLow),
+      color: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: .3)),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide.none,
       ),
     ),
     chipTheme: theme.chipTheme.copyWith(
@@ -103,9 +120,63 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
   DateTime? _selectedDate;
   bool _showCatalog = false;
   Timer? _clock;
+  late final void Function(String) _registeredCommand = _command;
+  final _resizeTick = ValueNotifier<int>(0);
+  void _resize(VoidCallback change) {
+    change();
+    _resizeTick.value++;
+  }
+
+  final _searchFocus = FocusNode();
+  final _layouts =
+      <
+        String,
+        ({List<String> tabs, List<String> back, List<String> forward})
+      >{};
+  final _editors = <(String, String), ArgsController>{};
+  final _toolKeys = <WorkbenchTool, GlobalKey<WindowsToolPaneState>>{};
+  WorkbenchTool? _tool;
+  final _prefs = DockPreferences(GetStorage());
+  void _saveLayout() => _prefs.save(
+    _dockWidth ?? kHomeWorkbenchDefaultCollectionWidth,
+    _instanceHeight,
+    _logHeight,
+  );
+  ({List<String> tabs, List<String> back, List<String> forward}) get _layout =>
+      _layouts.putIfAbsent(
+        widget.controller.activeScriptName.value,
+        () => (tabs: <String>[], back: <String>[], forward: <String>[]),
+      );
+  List<String> get _tabs => _layout.tabs;
+  List<String> get _back => _layout.back;
+  List<String> get _forward => _layout.forward;
+  final _tabScroll = ScrollController();
+  final _instances = ScrollController();
+  void _redraw(VoidCallback change) => setState(change);
+  bool _hideSide = false,
+      _settings = false,
+      _details = true,
+      _expandInstances = false;
+  double? _dockWidth, _instanceHeight;
+  double _logHeight = 200;
+  bool? _logs;
+  ScriptLogBrowserTab? _requestedLog;
+  bool _lastWide = false;
+  String? _inspected;
+  static const _fixed = ['@home', '@stats', '@analysis'];
+
   @override
   void initState() {
     super.initState();
+    if (PlatformUtils.isWindows) {
+      widget.controller.setWorkbenchLayoutMode(HomeWorkbenchLayoutMode.twoPane);
+      widget.controller.dockCommand = _registeredCommand;
+      _dockWidth = _prefs.read('width')?.clamp(170.0, 520.0);
+      _instanceHeight = _prefs.read('instances');
+      _logHeight = _prefs.read('logs') ?? 200;
+      final task = widget.controller.activeTaskName.value;
+      if (task.isNotEmpty) _tabs.add(task);
+    }
     _clock = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -114,6 +185,13 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
   @override
   void dispose() {
     _clock?.cancel();
+    if (identical(widget.controller.dockCommand, _registeredCommand)) {
+      widget.controller.dockCommand = null;
+    }
+    _resizeTick.dispose();
+    _searchFocus.dispose();
+    _instances.dispose();
+    _tabScroll.dispose();
     super.dispose();
   }
 
@@ -146,6 +224,7 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformUtils.isWindows) return _windows(context);
     return Theme(
       data: desktopWorkbenchTheme(Theme.of(context)),
       child: Builder(
@@ -269,7 +348,7 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
           Row(
             children: [
               Text(
-                I18n.overview.tr,
+                PlatformUtils.isWindows ? '任务目录' : I18n.overview.tr,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(width: 8),
@@ -291,9 +370,11 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
               controller: widget.controller,
               scriptModel: script,
               gridLayout: true,
+              searchFocus: _searchFocus,
               inlineParameters: false,
-              onOpenTask: (task) =>
-                  widget.onOpenTask(task, HomeTaskParameterEntrySource.tasks),
+              onOpenTask: (task) => PlatformUtils.isWindows
+                  ? _go(task)
+                  : widget.onOpenTask(task, HomeTaskParameterEntrySource.tasks),
               onQuickRun: widget.onQuickRun,
               onQuickWait: widget.onQuickWait,
             ),
@@ -329,10 +410,22 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
           Row(
             children: [
               Text(
-                I18n.homeTasksTab.tr,
+                PlatformUtils.isWindows ? '任务队列' : I18n.homeTasksTab.tr,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
+              const SizedBox(width: 10),
+              if (PlatformUtils.isWindows)
+                Text(
+                  '已启用 ${widget.controller.enabledTaskNamesFor(script).length}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               const Spacer(),
+              if (PlatformUtils.isWindows)
+                _icon(
+                  '任务详情和日期分布',
+                  Icons.view_sidebar_outlined,
+                  () => _toggleDetails(context, script),
+                ),
               if (_selectedDate != null)
                 TextButton(
                   onPressed: () => setState(() => _selectedDate = null),
@@ -359,16 +452,22 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
               controller: widget.controller,
               scriptModel: script,
               scheduledDate: _selectedDate,
+              inspected: _inspected,
+              onInspect: PlatformUtils.isWindows
+                  ? (name) => _inspect(context, script, name)
+                  : null,
               compact: true,
               canQuickScheduleTask: (task) =>
                   widget.controller.canQuickScheduleTask(script, task),
               onSetNextRun: widget.onSetNextRun,
               onQuickRun: widget.onQuickRun,
               onQuickWait: widget.onQuickWait,
-              onEditTask: (task) => widget.onOpenTask(
-                task,
-                HomeTaskParameterEntrySource.overview,
-              ),
+              onEditTask: (task) => PlatformUtils.isWindows
+                  ? _go(task)
+                  : widget.onOpenTask(
+                      task,
+                      HomeTaskParameterEntrySource.overview,
+                    ),
             ),
           ),
         ],
@@ -491,6 +590,22 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
+                if (PlatformUtils.isWindows) ...[
+                  ConfigStateIndicator(
+                    state: widget.controller.scriptStateFor(script),
+                    size: 9,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    running
+                        ? '运行中'
+                        : script.state.value == ScriptState.warning
+                        ? '异常终止'
+                        : '未运行',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 IconButton(
                   tooltip: I18n.homeQuickRunAll.tr,
                   onPressed: widget.controller.isBulkQuickScheduling
@@ -514,7 +629,11 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                   onPressed: widget.controller.isDragCopyPendingFor(script.name)
                       ? null
                       : () => widget.onTogglePower(script.name, !running),
-                  icon: const Icon(Icons.power_settings_new_rounded),
+                  icon: Icon(
+                    PlatformUtils.isWindows && running
+                        ? Icons.stop_rounded
+                        : Icons.power_settings_new_rounded,
+                  ),
                 ),
               ],
             ),
@@ -548,15 +667,30 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                   ],
                   child: const Padding(
                     padding: EdgeInsets.all(6),
-                    child: Text('调整计划 ▾'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('调整计划'),
+                        Icon(Icons.arrow_drop_down, size: 16),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
-            const Divider(height: 12),
-            DesktopSummaryMetrics(
-              key: ValueKey(script.name),
-              scriptName: script.name,
+            const SizedBox(height: 6),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: DesktopSummaryMetrics(
+                  key: ValueKey(script.name),
+                  scriptName: script.name,
+                ),
+              ),
             ),
           ],
         ),
@@ -593,91 +727,102 @@ class TaskDateDistribution extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Text('任务日期分布'),
-            const SizedBox(width: 8),
-            Text('未来7天', style: Theme.of(context).textTheme.bodySmall),
-            const Spacer(),
-            Text(
-              '共${counts.values.fold<int>(0, (a, b) => a + b)}项',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-        Expanded(
-          child: Center(
-            key: const ValueKey('task-date-distribution-center'),
-            child: Row(
-              children: [
-                for (var i = 0; i < 8; i++) ...[
-                  if (i > 0) const SizedBox(width: 4),
-                  Expanded(
-                    child: Builder(
-                      builder: (context) {
-                        final date = DateTime(
-                          today.year,
-                          today.month,
-                          today.day + i,
-                        );
-                        final selected = selectedDate == date;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => onSelected(selected ? null : date),
+    final dates = List.generate(
+      8,
+      (i) => DateTime(today.year, today.month, today.day + i),
+    );
+    final peak = dates.fold<int>(1, (p, d) => math.max(p, counts[d] ?? 0));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('任务日期分布', overflow: TextOverflow.ellipsis),
+              ),
+              Text('今天及未来 7 天', style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (ctx, c) => Row(
+                key: const ValueKey('task-date-distribution-center'),
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final day in dates)
+                    Expanded(
+                      child: Tooltip(
+                        message:
+                            '${day.month}/${day.day} · ${counts[day] ?? 0} 项',
+                        child: InkWell(
+                          onTap: () =>
+                              onSelected(selectedDate == day ? null : day),
                           child: Column(
-                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              Text(
-                                i == 0
-                                    ? '今天'
-                                    : [
-                                        '周一',
-                                        '周二',
-                                        '周三',
-                                        '周四',
-                                        '周五',
-                                        '周六',
-                                        '周日',
-                                      ][date.weekday - 1],
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(9),
-                                  color: selected
-                                      ? colors.primaryContainer
-                                      : colors.surfaceContainerHigh,
-                                  border: Border.all(
-                                    color: selected
-                                        ? colors.primary.withValues(alpha: .35)
-                                        : Colors.transparent,
+                              Flexible(
+                                child: FittedBox(
+                                  child: Text(
+                                    '${counts[day] ?? 0}',
+                                    style: Theme.of(ctx).textTheme.bodySmall,
                                   ),
                                 ),
-                                child: Text(
-                                  '${counts[date] ?? 0}',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 3),
+                              FractionallySizedBox(
+                                widthFactor: .66,
+                                child: Container(
+                                  key: ValueKey('day-bar-${day.day}'),
+                                  height: math.max(
+                                    1.0,
+                                    (c.maxHeight - 40) *
+                                        (counts[day] ?? 0) /
+                                        peak,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: day == (selectedDate ?? today)
+                                        ? colors.primary
+                                        : const Color(0xff89aab8),
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(3),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              SizedBox(
+                                height: 16,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    day == today
+                                        ? '今天'
+                                        : [
+                                            '一',
+                                            '二',
+                                            '三',
+                                            '四',
+                                            '五',
+                                            '六',
+                                            '日',
+                                          ][day.weekday - 1],
+                                    style: Theme.of(ctx).textTheme.bodySmall,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
-                  ),
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   });
 }

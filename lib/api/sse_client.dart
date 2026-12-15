@@ -51,9 +51,11 @@ class ApiSseClient {
   HttpClient? _client;
   int _generation = 0;
   bool _disposed = false;
+  Timer? _retry;
 
   /// Starts the SSE stream and reconnect loop.
   Future<void> connect() async {
+    _retry?.cancel();
     _disposed = false;
     _generation++;
     await _open(_generation, initial: true);
@@ -61,6 +63,7 @@ class ApiSseClient {
 
   /// Stops the SSE stream and prevents future reconnects.
   Future<void> dispose() async {
+    _retry?.cancel();
     _disposed = true;
     _generation++;
     await _closeTransport();
@@ -71,6 +74,7 @@ class ApiSseClient {
       return;
     }
     await _closeTransport();
+    if (!_isActive(generation)) return;
     onStateChanged(
       initial
           ? ApiSseConnectionState.connecting
@@ -211,7 +215,9 @@ class ApiSseClient {
           : ApiSseConnectionState.error,
       silentReconnect ? null : message,
     );
-    Future.delayed(retryDelay, () {
+    if (!_isActive(generation)) return;
+    _retry?.cancel();
+    _retry = Timer(retryDelay, () {
       if (_isActive(generation)) {
         unawaited(_open(generation, initial: false));
       }

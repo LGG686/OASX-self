@@ -48,6 +48,8 @@ class TaskStatusRow extends StatelessWidget {
     required this.dragEnabled,
     required this.swipeEnabled,
     required this.activeDragPayload,
+    this.selected = false,
+    this.next = false,
     this.compact = false,
   });
 
@@ -65,6 +67,7 @@ class TaskStatusRow extends StatelessWidget {
   final bool dragEnabled;
   final bool swipeEnabled;
   final ConfigDragPayload? activeDragPayload;
+  final bool selected, next;
   final bool compact;
   static const double _actionExtent = 132;
 
@@ -75,45 +78,95 @@ class TaskStatusRow extends StatelessWidget {
       enabled: swipeEnabled,
       onConfirmDismiss: () => onDisableTask(task.name),
       onDismissed: () => onDismissed(task.rowId),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _foregroundColor(context, rowBackground),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _borderColor(context)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 5 : 10),
-          child: SplitScrollRow(
-            minHeight: compact ? 36 : 40,
-            trailingExtent: _actionExtent,
-            trailingBackgroundColor: rowBackground,
-            trailing: _TaskActionBar(
-              onQuickRun: !quickScheduleLocked && canQuickSchedule
-                  ? () => onQuickRun(task.name)
-                  : null,
-              onQuickWait: !quickScheduleLocked && canQuickSchedule
-                  ? () => onQuickWait(task.name)
-                  : null,
-              onEditTask: () => onEditTask(task.name),
-            ),
-            leading: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _TaskTypeIcon(type: task.type),
-                const SizedBox(width: 10),
-                _TaskMeta(
-                  controller: controller,
-                  sourceScriptName: sourceScriptName,
-                  task: task,
-                  onSetNextRun: onSetNextRun,
-                  dragEnabled: dragEnabled,
-                  compact: compact,
+      child: compact
+          ? Container(
+              height: 44,
+              color: selected
+                  ? Theme.of(
+                      context,
+                    ).colorScheme.secondaryContainer.withValues(alpha: .85)
+                  : Colors.transparent,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  SizedBox(width: 24, child: _TaskTypeIcon(type: task.type)),
+                  Expanded(
+                    child: _TaskMeta(
+                      controller: controller,
+                      sourceScriptName: sourceScriptName,
+                      task: task,
+                      onSetNextRun: onSetNextRun,
+                      dragEnabled: dragEnabled,
+                      compact: true,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 66,
+                    child: Text(
+                      task.type == TaskStatusType.running
+                          ? '运行中'
+                          : next
+                          ? '下一项'
+                          : task.type == TaskStatusType.pending
+                          ? '待执行'
+                          : '等待中',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 120,
+                    child: _TaskActionBar(
+                      onQuickRun: !quickScheduleLocked && canQuickSchedule
+                          ? () => onQuickRun(task.name)
+                          : null,
+                      onQuickWait: !quickScheduleLocked && canQuickSchedule
+                          ? () => onQuickWait(task.name)
+                          : null,
+                      onEditTask: () => onEditTask(task.name),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: _foregroundColor(context, rowBackground),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _borderColor(context)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(compact ? 5 : 10),
+                child: SplitScrollRow(
+                  minHeight: compact ? 36 : 40,
+                  trailingExtent: _actionExtent,
+                  trailingBackgroundColor: rowBackground,
+                  trailing: _TaskActionBar(
+                    onQuickRun: !quickScheduleLocked && canQuickSchedule
+                        ? () => onQuickRun(task.name)
+                        : null,
+                    onQuickWait: !quickScheduleLocked && canQuickSchedule
+                        ? () => onQuickWait(task.name)
+                        : null,
+                    onEditTask: () => onEditTask(task.name),
+                  ),
+                  leading: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _TaskTypeIcon(type: task.type),
+                      const SizedBox(width: 10),
+                      _TaskMeta(
+                        controller: controller,
+                        sourceScriptName: sourceScriptName,
+                        task: task,
+                        onSetNextRun: onSetNextRun,
+                        dragEnabled: dragEnabled,
+                        compact: compact,
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 

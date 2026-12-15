@@ -23,12 +23,14 @@ class LogCenterPanel extends StatefulWidget {
   const LogCenterPanel({
     super.key,
     required this.scriptName,
+    this.initialTab,
     this.header,
     this.headerExtent,
   });
 
   /// Active script name.
   final String scriptName;
+  final ScriptLogBrowserTab? initialTab;
   final Widget? header;
   final double? headerExtent;
 
@@ -139,7 +141,7 @@ class _LogCenterPanelState extends State<LogCenterPanel> {
     }
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -147,7 +149,7 @@ class _LogCenterPanelState extends State<LogCenterPanel> {
               controller: controller,
               onToggleLineWrap: () => _handleLogCenterLineWrapToggle(this),
             ),
-            const SizedBox(height: 12),
+            const Divider(height: 1),
             Expanded(
               child: Obx(
                 () => controller.activeTab.value == ScriptLogBrowserTab.info
@@ -200,6 +202,9 @@ class _LogCenterPanelState extends State<LogCenterPanel> {
       return;
     }
     _controller = _resolveController(normalized);
+    if (widget.initialTab != null) {
+      _controller!.activeTab.value = widget.initialTab!;
+    }
     _scrollController = ScrollController(
       initialScrollOffset: _controller!.savedScrollOffset,
     );

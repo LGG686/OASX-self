@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:oasx/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/args/index.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
@@ -84,7 +85,8 @@ class ConfigWorkbench extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 850 || constraints.maxHeight < 540) {
+        if (!PlatformUtils.isWindows &&
+            (constraints.maxWidth < 850 || constraints.maxHeight < 540)) {
           return legacy;
         }
         return DesktopWorkbench(
@@ -122,7 +124,9 @@ class ConfigWorkbench extends StatelessWidget {
     HomeWorkbenchLayoutMode layoutMode,
   ) async {
     final argsController = Get.find<ArgsController>();
-    if (!argsController.isDraftMode.value || !argsController.hasDraftChanges) {
+    if (PlatformUtils.isWindows ||
+        !argsController.isDraftMode.value ||
+        !argsController.hasDraftChanges) {
       controller.setActiveScript(scriptName);
       if (layoutMode == HomeWorkbenchLayoutMode.singlePane) {
         controller.showWorkspacePage();
@@ -257,7 +261,9 @@ class ConfigWorkbench extends StatelessWidget {
 
   Future<bool> _confirmDiscardDraft(BuildContext context) async {
     final argsController = Get.find<ArgsController>();
-    if (!argsController.isDraftMode.value || !argsController.hasDraftChanges) {
+    if (PlatformUtils.isWindows ||
+        !argsController.isDraftMode.value ||
+        !argsController.hasDraftChanges) {
       return true;
     }
     final result = await showDialog<bool>(

@@ -1,3 +1,4 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
@@ -9,11 +10,7 @@ import 'package:styled_widget/styled_widget.dart';
 /// Renders the shared app update dialog.
 class AppUpdateDialog extends StatelessWidget {
   /// Creates the shared app update dialog.
-  const AppUpdateDialog({
-    super.key,
-    required this.plan,
-    required this.service,
-  });
+  const AppUpdateDialog({super.key, required this.plan, required this.service});
 
   /// Update plan resolved for the current platform.
   final AppUpdatePlan plan;
@@ -23,22 +20,56 @@ class AppUpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(I18n.findNewVersion.tr),
-      content: _buildContent().constrained(width: 320, height: 360),
-      actions: _buildActions(),
-    );
-  }
-
-  /// Builds the update summary content.
-  Widget _buildContent() {
-    return SingleChildScrollView(
-      child: <Widget>[
-        Text('${I18n.latestVersion.tr}: ${plan.release.version ?? 'v0.0.0'}'),
-        Text('${I18n.currentVersion.tr}: ${plan.currentVersion}'),
-        if (!plan.canInstallInApp) Text(I18n.updateReleasePageOnly.tr),
-        MarkdownBody(data: plan.release.body ?? ''),
-      ].toColumn(crossAxisAlignment: CrossAxisAlignment.start),
+    return Obx(
+      () => DesktopDialog(
+        title: I18n.findNewVersion.tr,
+        icon: Icons.system_update_alt,
+        width: 620,
+        canClose: !service.isInstalling.value,
+        actions: [
+          TextButton(
+            onPressed: () => service.openReleasePage(plan.release),
+            child: Text(I18n.openReleasePage.tr),
+          ),
+          if (plan.canInstallInApp)
+            FilledButton(
+              onPressed: service.isInstalling.value
+                  ? null
+                  : () => service.installUpdate(plan),
+              child: Text(
+                service.isInstalling.value
+                    ? I18n.updateDownloading.tr
+                    : plan.installActionKey.tr,
+              ),
+            ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 14,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('${I18n.currentVersion.tr}  ${plan.currentVersion}'),
+                const Icon(Icons.arrow_forward, size: 16),
+                Text(
+                  '${I18n.latestVersion.tr}  ${plan.release.version ?? "—"}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const Divider(height: 28),
+            if (!plan.canInstallInApp) Text(I18n.updateReleasePageOnly.tr),
+            MarkdownBody(data: plan.release.body ?? ''),
+            if (service.isInstalling.value) ...[
+              const SizedBox(height: 14),
+              _buildProgressSection(),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -56,39 +87,5 @@ class AppUpdateDialog extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       separator: const SizedBox(height: 6),
     );
-  }
-
-  /// Builds the dialog actions for release-page and install flows.
-  List<Widget> _buildActions() {
-    return [
-      Obx(() {
-        return <Widget>[
-          _buildProgressSection(),
-          <Widget>[
-            TextButton(
-              onPressed: () => service.openReleasePage(plan.release),
-              child: Text(I18n.openReleasePage.tr),
-            ),
-            if (plan.canInstallInApp)
-              FilledButton(
-                onPressed: service.isInstalling.value
-                    ? null
-                    : () => service.installUpdate(plan),
-                child: Text(
-                  service.isInstalling.value
-                      ? I18n.updateDownloading.tr
-                      : plan.installActionKey.tr,
-                ),
-              ),
-          ].toRow(
-            mainAxisAlignment: MainAxisAlignment.end,
-            separator: const SizedBox(width: 8),
-          ),
-        ].toColumn(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          separator: const SizedBox(height: 12),
-        );
-      }),
-    ];
   }
 }

@@ -374,8 +374,9 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
                       reservedSize: 44,
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
-                        if (index < 0 || index >= shown.length)
+                        if (index < 0 || index >= shown.length) {
                           return const SizedBox.shrink();
+                        }
                         final text = shown[index].key.tr;
                         return Padding(
                           padding: const EdgeInsets.only(top: 6),
