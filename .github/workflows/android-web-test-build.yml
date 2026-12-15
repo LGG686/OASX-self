@@ -5,9 +5,6 @@ name: Android & Web Test Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - test/desktop-merge
 
 permissions:
   contents: read

@@ -5,11 +5,6 @@ name: Windows Test Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - test/desktop-merge
-    paths-ignore:
-      - '.github/**'
 
 permissions:
   contents: read
