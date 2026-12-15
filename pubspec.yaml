@@ -75,6 +75,7 @@ dependencies:
   intl: ^0.20.2
   crypto: ^3.0.6
   super_drag_and_drop: ^0.9.1
+  webview_windows: 0.4.0
 
 flutter_launcher_icons:
   android: true
