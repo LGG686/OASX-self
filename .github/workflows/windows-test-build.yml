@@ -1,0 +1,120 @@
+name: Windows Test Build
+
+# 仅用于测试分支：只构建 Windows 桌面版并上传 artifact。
+# 不创建 release、不打 tag、不碰 oasx-web-latest 滚动通道。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.35.1"
+  DART_VERSION: "3.9.0"
+
+jobs:
+  build_windows:
+    name: Build Windows (test only)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Verify SDK versions
+        shell: pwsh
+        run: |
+          $flutterOutput = ((flutter --version) | Out-String).Trim()
+          $flutterOutput
+          if ($flutterOutput -notmatch "Flutter $env:FLUTTER_VERSION") {
+            throw "Expected Flutter $env:FLUTTER_VERSION"
+          }
+
+          $dartOutput = ((dart --version 2>&1) | Out-String).Trim()
+          $dartOutput
+          if ($dartOutput -notmatch "Dart SDK version: $env:DART_VERSION") {
+            throw "Expected Dart SDK $env:DART_VERSION"
+          }
+
+      - name: Restore Windows release file
+        env:
+          WINDOWS_RELEASE_PATH: ${{ secrets.WINDOWS_PATH_KEY }}
+          WINDOWS_RELEASE_CONTENT: ${{ secrets.WINDOWS_PATH_VALUES }}
+        shell: pwsh
+        run: |
+          if (
+            [string]::IsNullOrWhiteSpace($env:WINDOWS_RELEASE_PATH) -or
+            [string]::IsNullOrWhiteSpace($env:WINDOWS_RELEASE_CONTENT)
+          ) {
+            Write-Host 'Skip restoring Windows release file because required secrets are empty.'
+            exit 0
+          }
+
+          $path = $env:WINDOWS_RELEASE_PATH
+          $directory = Split-Path -Path $path -Parent
+          if (![string]::IsNullOrWhiteSpace($directory)) {
+            New-Item -ItemType Directory -Force -Path $directory | Out-Null
+          }
+          Set-Content -Path $path -Value $env:WINDOWS_RELEASE_CONTENT -Encoding UTF8
+
+      - name: Install dependencies
+        shell: pwsh
+        run: flutter pub get
+
+      - name: Analyze
+        shell: pwsh
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test desktop and error report integration
+        shell: pwsh
+        run: flutter test --concurrency=1 test/desktop_workbench_test.dart test/illustration_test.dart test/log_api_regression_test.dart test/error_report_test.dart test/error_analysis_widget_test.dart test/script_analysis_models_test.dart
+
+      - name: Compile Windows app
+        shell: pwsh
+        run: |
+          flutter build windows --release `
+            --build-name "test" `
+            --build-number "${{ github.run_number }}"
+
+      - name: Package Windows build
+        id: package
+        shell: pwsh
+        run: |
+          $releasePath = Join-Path $env:GITHUB_WORKSPACE 'build/windows/x64/runner/Release'
+          if (!(Test-Path $releasePath)) {
+            $releasePath = Join-Path $env:GITHUB_WORKSPACE 'build/windows/runner/Release'
+          }
+          if (!(Test-Path $releasePath)) {
+            throw 'Windows build output not found'
+          }
+          $assetName = "oasx_test_windows.zip"
+          $assetPath = Join-Path $env:GITHUB_WORKSPACE $assetName
+          if (Test-Path $assetPath) {
+            Remove-Item $assetPath -Force
+          }
+          Compress-Archive -Path (Join-Path $releasePath '*') -DestinationPath $assetPath
+          Add-Type -AssemblyName System.IO.Compression.ZipFile
+          $archive = [System.IO.Compression.ZipFile]::Open($assetPath, [System.IO.Compression.ZipArchiveMode]::Update)
+          try {
+            if ($null -eq $archive.GetEntry('pictures/')) {
+              $archive.CreateEntry('pictures/') | Out-Null
+            }
+          } finally {
+            $archive.Dispose()
+          }
+          "asset_path=$assetPath" >> $env:GITHUB_OUTPUT
+
+      - name: Upload Windows test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasx-windows-test
+          path: ${{ steps.package.outputs.asset_path }}
+          retention-days: 7
