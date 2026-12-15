@@ -1,0 +1,122 @@
+name: Android & Web Test Build
+
+# 仅用于测试分支：构建 Android APK 和 Web 包并上传 artifact。
+# 不创建 release、不打 tag、不碰 oasx-web-latest 滚动通道。
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/desktop-merge
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.35.1"
+  DART_VERSION: "3.9.0"
+  JAVA_VERSION: "17"
+
+jobs:
+  build_android:
+    name: Build Android (test only)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Verify SDK versions
+        shell: bash
+        run: |
+          flutter_output="$(flutter --version)"
+          echo "$flutter_output"
+          [[ "$flutter_output" == *"Flutter ${FLUTTER_VERSION}"* ]]
+          dart_output="$(dart --version 2>&1)"
+          echo "$dart_output"
+          [[ "$dart_output" == *"Dart SDK version: ${DART_VERSION}"* ]]
+
+      - name: Install dependencies
+        shell: bash
+        run: flutter pub get
+
+      - name: Build universal release APK
+        shell: bash
+        run: |
+          flutter build apk --release --no-pub \
+            --build-name "test" \
+            --build-number "${{ github.run_number }}"
+
+      - name: Prepare artifact
+        id: prepare
+        shell: bash
+        run: |
+          mkdir -p build/app/outputs/test
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "build/app/outputs/test/oasx_test_android_run${{ github.run_number }}.apk"
+          ls -lh build/app/outputs/test
+          echo "apk_path=build/app/outputs/test/oasx_test_android_run${{ github.run_number }}.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Android test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasx-android-test
+          path: ${{ steps.prepare.outputs.apk_path }}
+          retention-days: 7
+
+  build_web:
+    name: Build Web (test only)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Install dependencies
+        shell: bash
+        run: flutter pub get
+
+      # 测试包用相对路径 base-href，随便丢到一个静态服务器根目录就能打开；
+      # 正式发布仍走 release.yml 的 /gui/ 挂载路径。
+      - name: Build web
+        shell: bash
+        run: |
+          flutter build web --release --base-href ./ \
+            --build-name "test" \
+            --build-number "${{ github.run_number }}"
+
+      - name: Pack bundle
+        shell: bash
+        run: |
+          cd build/web
+          zip -qr "../../oasx_test_web_run${{ github.run_number }}.zip" .
+          cd ../..
+          ls -lh "oasx_test_web_run${{ github.run_number }}.zip"
+
+      - name: Upload Web test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oasx-web-test
+          path: oasx_test_web_run${{ github.run_number }}.zip
+          retention-days: 7
