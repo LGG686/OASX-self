@@ -214,6 +214,21 @@ void main() {
     await tester.tap(find.text('Readable foreground'));
     await tester.pump();
     expect(taps, 1);
+    final original = tester.state(find.byType(Scaffold));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.pump();
+    await tester.tap(find.text('Readable foreground'));
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    expect(taps, 2);
+    service.setEnabled(false);
+    await tester.pump();
+    service.setEnabled(true);
+    await tester.pump();
+    expect(tester.state(find.byType(Scaffold)), same(original));
+    await tester.tap(find.text('Readable foreground'));
+    await tester.pump();
+    expect(taps, 3);
     expect(tester.takeException(), isNull);
     service.onClose();
     await tester.pumpWidget(const SizedBox());
@@ -249,7 +264,7 @@ void main() {
   );
 
   testWidgets(
-    'pan reveals both edges of wide art without cropping its height',
+    'small viewport pans both axes over the minimum illustration canvas',
     (tester) async {
       final file = File('${root.path}/wide.png');
       await tester.runAsync(() => imageFile(file.path, Colors.blue));
@@ -269,12 +284,14 @@ void main() {
         ),
       );
       Image image() => tester.widget<Image>(find.byType(Image));
-      expect(image().fit, BoxFit.fitHeight);
-      expect(image().alignment, Alignment.centerLeft);
+      expect(image().fit, BoxFit.cover);
+      expect(tester.getSize(find.byType(Image)), const Size(720, 405));
+      expect(image().alignment, Alignment.topLeft);
       await tester.pump(const Duration(milliseconds: 4200));
       expect((image().alignment as Alignment).x, closeTo(0, .01));
+      expect((image().alignment as Alignment).y, closeTo(1, .01));
       await tester.pump(const Duration(milliseconds: 4200));
-      expect(image().alignment, Alignment.centerRight);
+      expect(image().alignment, Alignment.topRight);
       final fit = applyBoxFit(
         image().fit!,
         const Size(960, 160),

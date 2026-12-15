@@ -11,6 +11,7 @@ enum StorageKey {
   enableSystemTray,
   shutdownOasOnExit,
   skipExitConfirmDialog,
+  confirmWorkbenchExit,
   launchAtStartup,
   rootPathServer,
   autoLoginAfterDeploy,

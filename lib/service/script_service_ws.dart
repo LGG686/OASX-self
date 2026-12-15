@@ -10,9 +10,12 @@ extension ScriptServiceWsX on ScriptService {
       name: name,
       listener: (mg) => wsListener(mg, name),
     );
-    client.status.listen(
-      (wsStatus) => scriptModelMap[name]?.update(state: wsStatus.scriptState),
-    );
+    client.status.listen((wsStatus) {
+      // Only a server state message can confirm a running or crashed process.
+      if (wsStatus.scriptState != ScriptState.running) {
+        scriptModelMap[name]?.update(state: ScriptState.updating);
+      }
+    });
   }
 
   Future<void> startScript(String name) async {

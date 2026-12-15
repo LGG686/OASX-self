@@ -1,16 +1,9 @@
 part of 'log_center_panel.dart';
 
 /// Error report export and task-colored action map.
-class LogCenterErrorDetailView extends StatelessWidget {
-  const LogCenterErrorDetailView({
-    super.key,
-    required this.controller,
-    required this.detailScrollController,
-    required this.detailHorizontalScrollController,
-  });
+class _ReportOptions extends StatelessWidget {
+  const _ReportOptions({required this.controller});
   final ScriptLogBrowserController controller;
-  final ScrollController detailScrollController;
-  final ScrollController detailHorizontalScrollController;
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +27,10 @@ class LogCenterErrorDetailView extends StatelessWidget {
               children: [
                 IconButton.filledTonal(
                   tooltip: I18n.back.tr,
-                  onPressed: controller.backToErrorList,
+                  onPressed: () => Navigator.pop(context),
                   style: IconButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
                   icon: const Icon(Icons.arrow_back_rounded, size: 20),
@@ -66,10 +59,8 @@ class LogCenterErrorDetailView extends StatelessWidget {
                           ),
                   )
                 : Scrollbar(
-                    controller: detailScrollController,
                     thumbVisibility: true,
                     child: ListView(
-                      controller: detailScrollController,
                       padding: const EdgeInsets.only(right: 8, bottom: 16),
                       children: [
                         _ErrorDetailSection(
@@ -143,7 +134,7 @@ class LogCenterErrorDetailView extends StatelessWidget {
                                 controlAffinity:
                                     ListTileControlAffinity.leading,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 title: const Text('任务详细设置'),
                                 subtitle: const Text(
@@ -169,7 +160,7 @@ class LogCenterErrorDetailView extends StatelessWidget {
                                     vertical: 12,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(6),
                                   ),
                                 ),
                                 onPressed: exporting
@@ -240,9 +231,163 @@ class _ErrorDetailSection extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       border: Border.all(color: borderColor),
     ),
     child: child,
+  );
+}
+
+class LogCenterErrorDetailView extends StatelessWidget {
+  const LogCenterErrorDetailView({
+    super.key,
+    required this.controller,
+    required this.detailScrollController,
+    required this.detailHorizontalScrollController,
+  });
+  final ScriptLogBrowserController controller;
+  final ScrollController detailScrollController,
+      detailHorizontalScrollController;
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final d = controller.selectedErrorDetail.value;
+    final wrap = controller.wrapLines.value;
+    final busy = controller.exportingErrorReport.value;
+    return Column(
+      children: [
+        SizedBox(
+          height: 34,
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: '返回错误列表',
+                onPressed: controller.backToErrorList,
+                icon: const Icon(Icons.arrow_back, size: 17),
+              ),
+              Expanded(
+                child: Text(
+                  controller.selectedErrorTitle.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: d == null || d.images.isEmpty
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('错误截图'),
+                          content: SingleChildScrollView(
+                            child: Wrap(
+                              spacing: 12,
+                              children: [
+                                for (final image in d.images)
+                                  LogCenterErrorImageCard(
+                                    controller: controller,
+                                    detail: d,
+                                    image: image,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                icon: const Icon(Icons.image_outlined, size: 16),
+                label: const Text('截图'),
+              ),
+              IconButton(
+                tooltip: '报告选项与操作轨迹',
+                onPressed: d == null
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => Dialog(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: _ReportOptions(controller: controller),
+                          ),
+                        ),
+                      ),
+                icon: const Icon(Icons.tune, size: 16),
+              ),
+              TextButton.icon(
+                onPressed: d == null || busy
+                    ? null
+                    : controller.exportErrorReport,
+                icon: const Icon(Icons.download, size: 16),
+                label: const Text('下载错误报告'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: d == null
+              ? Center(
+                  child: Text(
+                    controller.errorMessage.value.isEmpty
+                        ? '读取中…'
+                        : controller.errorMessage.value,
+                  ),
+                )
+              : _ErrorLines(
+                  key: ValueKey(d.id),
+                  text: d.log.content,
+                  wrap: wrap,
+                  vertical: detailScrollController,
+                  horizontal: detailHorizontalScrollController,
+                ),
+        ),
+      ],
+    );
+  });
+}
+
+class _ErrorLines extends StatefulWidget {
+  const _ErrorLines({
+    super.key,
+    required this.text,
+    required this.wrap,
+    required this.vertical,
+    required this.horizontal,
+  });
+  final String text;
+  final bool wrap;
+  final ScrollController vertical, horizontal;
+  @override
+  State<_ErrorLines> createState() => _ErrorLinesState();
+}
+
+class _ErrorLinesState extends State<_ErrorLines> {
+  late final lines = widget.text.split('\n');
+  late final longest = lines.fold<int>(
+    0,
+    (n, l) => l.length > n ? l.length : n,
+  );
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (ctx, c) {
+      final list = ListView.builder(
+        controller: widget.vertical,
+        itemCount: lines.length,
+        itemBuilder: (_, i) => LogCenterLogText(
+          line: lines[i],
+          maxLines: widget.wrap ? null : 1,
+          softWrap: widget.wrap,
+        ),
+      );
+      return SelectionArea(
+        child: widget.wrap
+            ? list
+            : SingleChildScrollView(
+                controller: widget.horizontal,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: (longest * 15.0).clamp(c.maxWidth, double.infinity),
+                  child: list,
+                ),
+              ),
+      );
+    },
   );
 }

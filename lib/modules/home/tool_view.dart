@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:styled_widget/styled_widget.dart';
 
 import 'package:oasx/api/api_client.dart';
 import 'package:oasx/translation/i18n_content.dart';
@@ -17,81 +16,59 @@ class NotifyTestState extends State<NotifyTest> {
   String testTitle = 'Title';
   String testContent = 'Content';
 
+  bool sending = false;
   @override
-  Widget build(BuildContext context) {
-    return <Widget>[
-      Text(I18n.notifyTest.tr,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium),
-      _config(),
-      _title(),
-      _content(),
-      const SizedBox(
-        height: 20,
-      ),
-      _send(),
-    ]
-        .toColumn(crossAxisAlignment: CrossAxisAlignment.start)
-        .padding(all: 10)
-        .card(margin: const EdgeInsets.all(10))
-        .constrained(maxWidth: 300, width: 300);
-  }
-
-  Widget _config() {
-    return TextFormField(
-        keyboardType: TextInputType.multiline,
-        textInputAction: TextInputAction.newline,
-        maxLines: null,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      TextFormField(
         initialValue: testConfig,
         decoration: InputDecoration(
-            labelText: I18n.notifyTestConfig.tr,
-            helperText: I18n.notifyTestHelp.tr),
-        onChanged: (value) {
-          setState(() {
-            testConfig = value;
-          });
-        }).constrained(width: 300);
-  }
-
-  Widget _title() {
-    return TextFormField(
-        keyboardType: TextInputType.multiline,
-        textInputAction: TextInputAction.newline,
-        maxLines: null,
+          labelText: I18n.notifyTestConfig.tr,
+          helperText: I18n.notifyTestHelp.tr,
+          helperMaxLines: 4,
+        ),
+        minLines: 2,
+        maxLines: 5,
+        onChanged: (v) => testConfig = v,
+      ),
+      const SizedBox(height: 18),
+      TextFormField(
         initialValue: testTitle,
-        decoration: InputDecoration(
-          labelText: I18n.notifyTestTitle.tr,
-        ),
-        onChanged: (value) {
-          setState(() {
-            testTitle = value;
-          });
-        }).constrained(width: 300);
-  }
-
-  Widget _content() {
-    return TextFormField(
-        keyboardType: TextInputType.multiline,
-        textInputAction: TextInputAction.newline,
-        maxLines: null,
+        decoration: InputDecoration(labelText: I18n.notifyTestTitle.tr),
+        onChanged: (v) => testTitle = v,
+      ),
+      const SizedBox(height: 18),
+      TextFormField(
         initialValue: testContent,
-        decoration: InputDecoration(
-          labelText: I18n.notifyTestContent.tr,
+        minLines: 3,
+        maxLines: 8,
+        decoration: InputDecoration(labelText: I18n.notifyTestContent.tr),
+        onChanged: (v) => testContent = v,
+      ),
+      const SizedBox(height: 14),
+      Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton.icon(
+          onPressed: sending
+              ? null
+              : () async {
+                  setState(() => sending = true);
+                  try {
+                    await ApiClient().notifyTest(
+                      testConfig,
+                      testTitle,
+                      testContent,
+                    );
+                  } finally {
+                    if (mounted) setState(() => sending = false);
+                  }
+                },
+          icon: const Icon(Icons.send_outlined, size: 16),
+          label: Text(I18n.notifyTestSend.tr),
         ),
-        onChanged: (value) {
-          setState(() {
-            testContent = value;
-          });
-        }).constrained(width: 300);
-  }
-
-  Widget _send() {
-    return MaterialButton(
-      color: Theme.of(context).canvasColor,
-      onPressed: () {
-        ApiClient().notifyTest(testConfig, testTitle, testContent);
-      },
-      child: Text(I18n.notifyTestSend.tr),
-    ).constrained(width: 300);
-  }
+      ),
+    ],
+  );
 }

@@ -1,30 +1,40 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:oasx/main.dart';
+import 'package:oasx/modules/common/models/window_state.dart';
+import 'package:oasx/service/window_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const OASXApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final temp = Directory.systemTemp.createTempSync('oasx-window-');
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (_) async => temp.path,
+      );
+  setUpAll(() async {
+    await GetStorage('GetStorage', temp.path).initStorage;
   });
+  tearDownAll(() async {
+    await GetStorage().erase();
+    try {
+      temp.deleteSync(recursive: true);
+    } on PathAccessException {
+      /* Windows keeps the storage handle until the test isolate exits. */
+    }
+  });
+  test(
+    'Windows restores a usable window even with an old small saved size',
+    () {
+      final service = WindowService();
+      final options = service.buildWindowOptions(
+        WindowStateModel(x: 0, y: 0, width: 260, height: 200),
+      );
+      expect(options.minimumSize, const Size(520, 320));
+      expect(options.size, const Size(520, 320));
+      expect(service.buildWindowOptions(null).size, const Size(1200, 800));
+    },
+    skip: !Platform.isWindows,
+  );
 }

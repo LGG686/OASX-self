@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -37,6 +38,82 @@ void main() {
       expect(model.exclusiveGroups, [
         ['A', 'B'],
       ]);
+    },
+  );
+  testWidgets(
+    'preset instructions appear on hover even with legacy placement flags',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = Get.put(ArgsController());
+      addTearDown(Get.reset);
+      controller.groupsName.value = ['presets'];
+      controller.groupsData.value = {
+        'presets': GroupsModel(
+          groupName: 'presets',
+          members: [
+            ArgumentModel.fromJson({
+              'name': 'first_preset',
+              'type': 'string',
+              'value': '1,2',
+            }),
+            ArgumentModel.fromJson({
+              'name': 'last_preset',
+              'type': 'string',
+              'value': '3,4',
+              'description': 'Preset format',
+              'ui_description_below': true,
+            }),
+            ArgumentModel.fromJson({
+              'name': 'enabled',
+              'type': 'boolean',
+              'value': false,
+            }),
+            ArgumentModel.fromJson({
+              'name': 'mark_type',
+              'type': 'enum',
+              'enumEnum': ['a', 'b'],
+              'value': 'a',
+            }),
+          ],
+        ),
+      };
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: Scaffold(
+            body: Args(scriptName: 'TEST', taskName: 'PresetTask'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final inputs = find.byType(TextFormField);
+      final instructions = find.text('Preset format');
+      expect(inputs, findsNWidgets(2));
+      final labels = find.byType(SelectableText);
+      final controls = [
+        inputs.first,
+        inputs.last,
+        find.byType(Checkbox),
+        find.byType(DropdownButtonFormField<String>),
+      ];
+      for (var i = 0; i < controls.length; i++) {
+        expect(
+          tester.getCenter(labels.at(i)).dy,
+          closeTo(tester.getCenter(controls[i]).dy, 0.5),
+        );
+      }
+      expect(instructions, findsNothing);
+      expect(find.byTooltip('Preset format'), findsOneWidget);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer();
+      await mouse.moveTo(tester.getCenter(inputs.last));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(instructions, findsOneWidget);
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
     },
   );
   testWidgets(

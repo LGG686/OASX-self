@@ -108,6 +108,9 @@ extension HomeDashboardStartupX on HomeDashboardController {
       }
 
       isStartupConnectionFailed.value = true;
+    } catch (error) {
+      isStartupConnectionFailed.value = true;
+      printError(info: 'Startup connection check failed: ${error.runtimeType}');
     } finally {
       isStartupChecking.value = false;
       startupLoadingMessage.value = '';

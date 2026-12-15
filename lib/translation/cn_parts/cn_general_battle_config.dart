@@ -15,6 +15,12 @@ final Map<String, String> _cn_general_battle_config = {
   'green_enable_help': '在战斗开始的一瞬间点击绿标，无反馈点击',
   'green_mark': '设置第 X 个式神为绿标',
   'green_mark_help': '可选[左一, 左二, 左三, 左四, 左五, 主阴阳师]',
+  'green_left1': '左一',
+  'green_left2': '左二',
+  'green_left3': '左三',
+  'green_left4': '左四',
+  'green_left5': '左五',
+  'green_main': '主阴阳师',
   'random_click_swipt_enable': '战斗时随机点击或者随机滑动',
   'random_click_swipt_enable_help': '防封优化，每三分钟的战斗可能触发0~8次，请注意这个与绿标功能冲突，可能会乱点绿标',
 };

@@ -1,11 +1,13 @@
 import 'dart:io';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:oasx/service/illustration_service.dart';
 
-/// One background under the navigator, shared by home/settings/server routes.
-class IllustrationBackdrop extends StatelessWidget {
+/// The host supplies the visible content rectangle for each slide.
+class IllustrationBackdrop extends StatefulWidget {
   const IllustrationBackdrop({
     super.key,
     required this.service,
@@ -13,11 +15,59 @@ class IllustrationBackdrop extends StatelessWidget {
   });
   final IllustrationService service;
   final Widget child;
+  @override
+  State<IllustrationBackdrop> createState() => _BackdropState();
+}
+
+class _BackdropState extends State<IllustrationBackdrop> {
+  IllustrationService get service => widget.service;
+  Widget get child => widget.child;
+  final _manual = ValueNotifier<Alignment?>(null);
+  PointerDownEvent? _lastAltClick;
+
+  void _resetOnDoubleClick(PointerDownEvent event) {
+    if (!Platform.isWindows ||
+        !HardwareKeyboard.instance.isAltPressed ||
+        event.buttons != kPrimaryMouseButton) {
+      _lastAltClick = null;
+      return;
+    }
+    final previous = _lastAltClick;
+    _lastAltClick = event;
+    if (previous != null &&
+        event.timeStamp - previous.timeStamp <= kDoubleTapTimeout &&
+        (event.position - previous.position).distance <= kDoubleTapSlop) {
+      _manual.value = null;
+      _lastAltClick = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _manual.dispose();
+    super.dispose();
+  }
+
+  void _wheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        !Platform.isWindows ||
+        !HardwareKeyboard.instance.isAltPressed) {
+      return;
+    }
+    final horizontal = HardwareKeyboard.instance.isShiftPressed;
+    final old = _manual.value ?? Alignment.center;
+    final d = event.scrollDelta;
+    _manual.value = Alignment(
+      (old.x + (d.dx + (horizontal ? d.dy : 0)) / 480).clamp(-1.0, 1.0),
+      (old.y + (horizontal ? 0 : d.dy) / 480).clamp(-1.0, 1.0),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Obx(() {
-    if (!service.hasBackground) return child;
     final theme = Theme.of(context);
+    final path = service.hasBackground ? service.currentPicture : null;
+    final interval = service.intervalSeconds.value;
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
       child: Stack(
@@ -26,19 +76,38 @@ class IllustrationBackdrop extends StatelessWidget {
           Positioned.fill(
             child: IgnorePointer(
               child: RepaintBoundary(
-                child: Opacity(
-                  opacity: 1 - service.transparency.value / 100,
-                  child: _IllustrationSlide(
-                    path: service.currentPicture!,
-                    intervalSeconds: service.intervalSeconds.value,
-                    onReady: service.restartPlayback,
-                    onInvalid: service.rejectPicture,
-                  ),
-                ),
+                child: path == null
+                    ? const SizedBox.shrink()
+                    : Opacity(
+                        opacity: 1 - service.transparency.value / 100,
+                        child: ValueListenableBuilder<Alignment?>(
+                          valueListenable: _manual,
+                          builder: (_, manual, _) => _IllustrationSlide(
+                            manual: manual,
+                            path: path,
+                            intervalSeconds: interval,
+                            onReady: service.restartPlayback,
+                            onInvalid: service.rejectPicture,
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),
-          Theme(data: illustrationSurfaceTheme(theme), child: child),
+          Theme(
+            data: path == null ? theme : illustrationSurfaceTheme(theme),
+            child: child,
+          ),
+          // A childless translucent listener observes signals without winning the
+          // hit test. The foreground still receives clicks, drags and focus.
+          if (path != null && Platform.isWindows)
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerSignal: _wheel,
+                onPointerDown: _resetOnDoubleClick,
+              ),
+            ),
         ],
       ),
     );
@@ -81,11 +150,13 @@ ThemeData illustrationSurfaceTheme(ThemeData theme) {
 
 class _IllustrationSlide extends StatefulWidget {
   const _IllustrationSlide({
+    required this.manual,
     required this.path,
     required this.intervalSeconds,
     required this.onReady,
     required this.onInvalid,
   });
+  final Alignment? manual;
   final String path;
   final int intervalSeconds;
   final VoidCallback onReady;
@@ -160,6 +231,7 @@ class _IllustrationSlideState extends State<_IllustrationSlide> {
         : PanningIllustration(
             key: ValueKey('$_shownPath:${widget.intervalSeconds}'),
             image: _image!,
+            manual: widget.manual,
             duration: Duration(
               milliseconds: widget.intervalSeconds * 1000 - 1600,
             ),
@@ -167,29 +239,48 @@ class _IllustrationSlideState extends State<_IllustrationSlide> {
   );
 }
 
-/// Fit the complete height, then reveal the image from its left edge to its
-/// right edge. Wide art is fully traversed before the next slide fades in.
+/// Pan along the overflow axis, keeping a minimum canvas in tiny viewports.
 class PanningIllustration extends StatelessWidget {
   const PanningIllustration({
     super.key,
+    this.manual,
     required this.image,
     required this.duration,
   });
+  final Alignment? manual;
   final ImageProvider image;
   final Duration duration;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: -1, end: 1),
-    duration: duration,
-    curve: Curves.linear,
-    builder: (context, alignment, _) => ClipRect(
-      child: Image(
-        image: image,
-        fit: BoxFit.fitHeight,
-        alignment: Alignment(alignment, 0),
-        errorBuilder: (_, __, ___) => const SizedBox.expand(),
-      ),
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final both = c.maxWidth < 720 && c.maxHeight < 405;
+      final width = both ? 720.0 : c.maxWidth;
+      final height = both ? 405.0 : c.maxHeight;
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: duration,
+        builder: (context, t, _) {
+          final position =
+              manual ??
+              Alignment(2 * t - 1, both ? 1 - 4 * (t - .5).abs() : 2 * t - 1);
+          return ClipRect(
+            child: OverflowBox(
+              alignment: position,
+              minWidth: width,
+              maxWidth: width,
+              minHeight: height,
+              maxHeight: height,
+              child: Image(
+                image: image,
+                fit: BoxFit.cover,
+                alignment: position,
+                errorBuilder: (_, __, ___) => const SizedBox.expand(),
+              ),
+            ),
+          );
+        },
+      );
+    },
   );
 }

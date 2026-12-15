@@ -31,8 +31,9 @@ class AppExitService extends GetxService with WidgetsBindingObserver {
     super.onInit();
     shutdownOasOnExit.value =
         _storage.read(StorageKey.shutdownOasOnExit.name) ?? false;
-    skipExitConfirmDialog.value =
-        _storage.read(StorageKey.skipExitConfirmDialog.name) ?? false;
+    skipExitConfirmDialog.value = PlatformUtils.isWindows
+        ? _storage.read(StorageKey.confirmWorkbenchExit.name) == false
+        : _storage.read(StorageKey.skipExitConfirmDialog.name) ?? false;
     _registerPlatformExitHooks();
   }
 
@@ -61,7 +62,11 @@ class AppExitService extends GetxService with WidgetsBindingObserver {
   /// Persists whether the desktop exit confirmation dialog is skipped.
   void updateSkipExitConfirmDialog(bool skip) {
     skipExitConfirmDialog.value = skip;
-    _storage.write(StorageKey.skipExitConfirmDialog.name, skip);
+    if (PlatformUtils.isWindows) {
+      _storage.write(StorageKey.confirmWorkbenchExit.name, !skip);
+    } else {
+      _storage.write(StorageKey.skipExitConfirmDialog.name, skip);
+    }
   }
 
   /// Shuts down OAS for a real app exit when the user preference allows it.

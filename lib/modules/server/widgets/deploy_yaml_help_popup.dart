@@ -48,6 +48,12 @@ class _DeployYamlHelpTooltipState extends State<_DeployYamlHelpTooltip> {
 
   Widget _buildOverlay(BuildContext context) {
     final theme = Theme.of(context);
+    final box = this.context.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero);
+    final size = MediaQuery.sizeOf(context);
+    final above = origin.dy > size.height / 2;
+    final dx = (size.width - origin.dx - 372).clamp(-origin.dx, 0.0);
+
     return Stack(
       children: [
         Positioned.fill(
@@ -58,16 +64,20 @@ class _DeployYamlHelpTooltipState extends State<_DeployYamlHelpTooltip> {
         ),
         CompositedTransformFollower(
           link: _layerLink,
-          offset: const Offset(0, 24),
+          targetAnchor: above ? Alignment.topLeft : Alignment.bottomLeft,
+          followerAnchor: above ? Alignment.bottomLeft : Alignment.topLeft,
+          offset: Offset(dx, above ? -4 : 4),
           showWhenUnlinked: false,
           child: Material(
-            elevation: 6,
+            elevation: 3,
             borderRadius: BorderRadius.circular(8),
             color: theme.colorScheme.surface,
-            child: SelectableText(
-              widget.message,
-              style: theme.textTheme.bodySmall,
-            ).paddingAll(10).constrained(maxWidth: 360),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                widget.message,
+                style: theme.textTheme.bodySmall,
+              ).paddingAll(12),
+            ).constrained(maxWidth: 360, maxHeight: size.height * .4),
           ),
         ),
       ],

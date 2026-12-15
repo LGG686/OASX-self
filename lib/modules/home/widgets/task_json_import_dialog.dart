@@ -120,7 +120,7 @@ class _TaskJsonImportDialogState extends State<TaskJsonImportDialog> {
         onDropEnded: (_) => _setDragging(false),
         onPerformDrop: _onPerformDrop,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(6),
           onTap: _pickFile,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -134,7 +134,7 @@ class _TaskJsonImportDialogState extends State<TaskJsonImportDialog> {
                     ? theme.colorScheme.primary
                     : theme.colorScheme.outlineVariant,
               ),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Center(
               child: Padding(

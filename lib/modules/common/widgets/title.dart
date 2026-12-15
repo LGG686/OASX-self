@@ -114,7 +114,7 @@ class ServerTitle extends StatelessWidget {
           }),
           Image.asset('assets/images/Icon-app.png', height: 30, width: 30),
           const SizedBox(width: 14),
-          const Flexible(child: _TitleLabel(text: 'OASX / Server')),
+          Flexible(child: _TitleLabel(text: 'OASX / ${I18n.setupDeploy.tr}')),
         ],
       ),
     );

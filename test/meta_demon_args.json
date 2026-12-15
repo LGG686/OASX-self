@@ -55,26 +55,16 @@
                     "name": "switch_soul_config",
                     "fields": [
                       "low_star_enable",
-                      "low_star_group_team",
-                      "low_star_by_name",
-                      "low_star_group_team_name"
+                      "low_star_group_team"
                     ],
                     "labels": {
                       "low_star_enable": {
-                        "en_US": "\u542f\u7528",
-                        "zh_CN": "\u542f\u7528"
+                        "en_US": "\u542f\u7528\u8be5\u529f\u80fd",
+                        "zh_CN": "\u542f\u7528\u8be5\u529f\u80fd"
                       },
                       "low_star_group_team": {
                         "en_US": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e",
                         "zh_CN": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e"
-                      },
-                      "low_star_by_name": {
-                        "en_US": "\u901a\u8fc7OCR\u6765\u5207\u6362\u5fa1\u9b42\u9884\u8bbe",
-                        "zh_CN": "\u901a\u8fc7OCR\u6765\u5207\u6362\u5fa1\u9b42\u9884\u8bbe"
-                      },
-                      "low_star_group_team_name": {
-                        "en_US": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-                        "zh_CN": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d"
                       }
                     }
                   }
@@ -91,62 +81,16 @@
                     "name": "switch_soul_config",
                     "fields": [
                       "high_star_enable",
-                      "high_star_group_team",
-                      "high_star_by_name",
-                      "high_star_group_team_name"
+                      "high_star_group_team"
                     ],
                     "labels": {
                       "high_star_enable": {
-                        "en_US": "\u542f\u7528",
-                        "zh_CN": "\u542f\u7528"
+                        "en_US": "\u542f\u7528\u8be5\u529f\u80fd",
+                        "zh_CN": "\u542f\u7528\u8be5\u529f\u80fd"
                       },
                       "high_star_group_team": {
                         "en_US": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e",
                         "zh_CN": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e"
-                      },
-                      "high_star_by_name": {
-                        "en_US": "\u901a\u8fc7OCR\u6765\u5207\u6362\u5fa1\u9b42\u9884\u8bbe",
-                        "zh_CN": "\u901a\u8fc7OCR\u6765\u5207\u6362\u5fa1\u9b42\u9884\u8bbe"
-                      },
-                      "high_star_group_team_name": {
-                        "en_US": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-                        "zh_CN": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "ticket_farming",
-                "label": {
-                  "en_US": "\u95e8\u7968\u5237\u53d6",
-                  "zh_CN": "\u95e8\u7968\u5237\u53d6"
-                },
-                "groups": [
-                  {
-                    "name": "switch_soul_config",
-                    "fields": [
-                      "ticket_farming_enable",
-                      "ticket_farming_group_team",
-                      "ticket_farming_by_name",
-                      "ticket_farming_group_team_name"
-                    ],
-                    "labels": {
-                      "ticket_farming_enable": {
-                        "en_US": "\u542f\u7528",
-                        "zh_CN": "\u542f\u7528"
-                      },
-                      "ticket_farming_group_team": {
-                        "en_US": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e",
-                        "zh_CN": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e"
-                      },
-                      "ticket_farming_by_name": {
-                        "en_US": "\u901a\u8fc7OCR\u6765\u5207\u6362\u5fa1\u9b42\u9884\u8bbe",
-                        "zh_CN": "\u901a\u8fc7OCR\u6765\u5207\u6362\u5fa1\u9b42\u9884\u8bbe"
-                      },
-                      "ticket_farming_group_team_name": {
-                        "en_US": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-                        "zh_CN": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d"
                       }
                     }
                   }
@@ -549,7 +493,7 @@
   ],
   "general_config": [
     {
-      "name": "high_star_quick_loadout_enable",
+      "name": "high_star_quick_switch_soul_enable",
       "title": "\u9ad8\u661f\u9b3c\u738b\u542f\u7528\u5feb\u901f\u4e0a\u9635",
       "description": "\u4ec5\u4e94\u661f\u3001\u516d\u661f\u9b3c\u738b\u6218\u6597\u751f\u6548\uff1b\u4f7f\u7528\u5bf9\u5e94\u5fa1\u9b42\u914d\u7f6e\u4e2d\u7684\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d\u5feb\u901f\u4e0a\u9635\uff0c\u8df3\u8fc7\u5f0f\u795e\u5f55\u5207\u9b42\u4e0e\u6218\u6597\u51c6\u5907\u9884\u8bbe\u3002\u95e8\u7968\u5237\u53d6\u4ecd\u6309\u539f\u914d\u7f6e\u6267\u884c\u3002",
       "default": false,
@@ -650,7 +594,7 @@
   "switch_soul_config": [
     {
       "name": "low_star_enable",
-      "title": "\u6309\u7f16\u53f7\u5207\u6362",
+      "title": "enable",
       "default": false,
       "value": false,
       "type": "boolean",
@@ -660,12 +604,12 @@
       },
       "ui_text": {
         "en_US": {
-          "title": "\u6309\u7f16\u53f7\u5207\u6362",
+          "title": "enable",
           "description": "",
           "options": {}
         },
         "zh_CN": {
-          "title": "\u6309\u7f16\u53f7\u5207\u6362",
+          "title": "\u542f\u7528\u8be5\u529f\u80fd",
           "description": "",
           "options": {}
         }
@@ -673,77 +617,38 @@
     },
     {
       "name": "low_star_group_team",
-      "title": "\u5206\u7ec4\u3001\u961f\u53f7",
+      "title": "switch_group_team",
       "description": "switch_group_team_help",
       "default": "-1,-1",
       "value": "-1,-1",
       "type": "string",
       "ui_text": {
         "en_US": {
-          "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-          "description": "The initial value is not suitable; you need to set it according to your own situation. \n'1,2' indicates the first preset group and the second team. \nPlease use a comma from the English input method. \nPreset groups support [1-7], and preset teams support [1-4]",
+          "title": "Soul preset selection",
+          "description": "Enter a group and a preset separated by a comma. Each can be a position or a name. Names use OCR.\nFor example, 1,2 selects group 1 and preset 2. Kegon,3 selects preset 3 in the group named Kegon.\nUse double quotes around numeric names, for example Kegon,\"3\".\nGroup positions are 1\u20137 and preset positions are 1\u20134.",
           "options": {}
         },
         "zh_CN": {
-          "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-          "description": "\u521d\u59cb\u503c\u662f\u4e0d\u5408\u9002\u7684\uff0c\u4f60\u9700\u8981\u6839\u636e\u81ea\u5df1\u7684\u60c5\u51b5\u8bbe\u7f6e\n\"1,2\"\u8868\u793a\u7b2c\u4e00\u4e2a\u9884\u8bbe\u7ec4\uff0c\u7b2c\u4e8c\u4e2a\u961f\u4f0d\n\u8bf7\u4f7f\u7528\u82f1\u6587\u8f93\u5165\u6cd5\u4e0b\u7684\u9017\u53f7\n\u9884\u8bbe\u7ec4\u652f\u6301[1-7], \u9884\u8bbe\u961f\u4f0d\u652f\u6301[1-4]",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "low_star_by_name",
-      "title": "\u6309\u540d\u79f0\u5207\u6362",
-      "description": "enable_switch_by_name_help",
-      "default": false,
-      "value": false,
-      "type": "boolean",
-      "ui_text": {
-        "en_US": {
-          "title": "\u6309\u540d\u79f0\u5207\u6362",
-          "description": "This is another way to switch souls. Compared to the method above, it supports more presets, but similarly, you still need to ensure that the preset team is in a locked state",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u6309\u540d\u79f0\u5207\u6362",
-          "description": "\u8fd9\u662f\u5207\u6362\u5fa1\u9b42\u7684\u53e6\u4e00\u79cd\u65b9\u5f0f\uff0c\u5bf9\u6bd4\u4e0a\u65b9\u7684\u65b9\u5f0f\u800c\u8a00\u652f\u6301\u66f4\u591a\u7684\u9884\u8bbe\uff0c\u4f46\u662f\u540c\u6837\u7684\u4f60\u8fd8\u786e\u4fdd\u9884\u8bbe\u961f\u4f0d\u662f\u9501\u5b9a\u72b6\u6001\u7684",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "low_star_group_team_name",
-      "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-      "default": "",
-      "value": "",
-      "type": "string",
-      "ui_text": {
-        "en_US": {
-          "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-          "description": "",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-          "description": "",
+          "title": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e",
+          "description": "\u586b\u5199\u5206\u7ec4\u548c\u9884\u8bbe\uff0c\u7528\u82f1\u6587\u9017\u53f7\u5206\u9694\u3002\n\u6570\u5b57\u6309\u4f4d\u7f6e\u9009\uff0c\u540d\u79f0\u7528 OCR \u8bc6\u522b\uff0c\u4e24\u8005\u53ef\u6df7\u7528\u3002\n\u4f8b\u5982 1,2 \u9009\u7b2c 1 \u4e2a\u5206\u7ec4\u7684\u7b2c 2 \u4e2a\u9884\u8bbe\uff0c\u5951\u7075,3 \u9009\u300c\u5951\u7075\u300d\u5206\u7ec4\u7684\u7b2c 3 \u4e2a\u9884\u8bbe\u3002\n\u540d\u79f0\u672c\u8eab\u662f\u6570\u5b57\u65f6\u52a0\u82f1\u6587\u53cc\u5f15\u53f7\uff0c\u4f8b\u5982 \u5951\u7075,\"3\"\u3002\n\u5206\u7ec4\u4f4d\u7f6e\u4e3a 1\u20137\uff0c\u9884\u8bbe\u4f4d\u7f6e\u4e3a 1\u20134\u3002",
           "options": {}
         }
       }
     },
     {
       "name": "high_star_enable",
-      "title": "\u6309\u7f16\u53f7\u5207\u6362",
+      "title": "enable",
       "default": false,
       "value": false,
       "type": "boolean",
       "ui_text": {
         "en_US": {
-          "title": "\u6309\u7f16\u53f7\u5207\u6362",
+          "title": "enable",
           "description": "",
           "options": {}
         },
         "zh_CN": {
-          "title": "\u6309\u7f16\u53f7\u5207\u6362",
+          "title": "\u542f\u7528\u8be5\u529f\u80fd",
           "description": "",
           "options": {}
         }
@@ -751,137 +656,20 @@
     },
     {
       "name": "high_star_group_team",
-      "title": "\u5206\u7ec4\u3001\u961f\u53f7",
+      "title": "switch_group_team",
       "description": "switch_group_team_help",
       "default": "-1,-1",
       "value": "-1,-1",
       "type": "string",
       "ui_text": {
         "en_US": {
-          "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-          "description": "The initial value is not suitable; you need to set it according to your own situation. \n'1,2' indicates the first preset group and the second team. \nPlease use a comma from the English input method. \nPreset groups support [1-7], and preset teams support [1-4]",
+          "title": "Soul preset selection",
+          "description": "Enter a group and a preset separated by a comma. Each can be a position or a name. Names use OCR.\nFor example, 1,2 selects group 1 and preset 2. Kegon,3 selects preset 3 in the group named Kegon.\nUse double quotes around numeric names, for example Kegon,\"3\".\nGroup positions are 1\u20137 and preset positions are 1\u20134.",
           "options": {}
         },
         "zh_CN": {
-          "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-          "description": "\u521d\u59cb\u503c\u662f\u4e0d\u5408\u9002\u7684\uff0c\u4f60\u9700\u8981\u6839\u636e\u81ea\u5df1\u7684\u60c5\u51b5\u8bbe\u7f6e\n\"1,2\"\u8868\u793a\u7b2c\u4e00\u4e2a\u9884\u8bbe\u7ec4\uff0c\u7b2c\u4e8c\u4e2a\u961f\u4f0d\n\u8bf7\u4f7f\u7528\u82f1\u6587\u8f93\u5165\u6cd5\u4e0b\u7684\u9017\u53f7\n\u9884\u8bbe\u7ec4\u652f\u6301[1-7], \u9884\u8bbe\u961f\u4f0d\u652f\u6301[1-4]",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "high_star_by_name",
-      "title": "\u6309\u540d\u79f0\u5207\u6362",
-      "description": "enable_switch_by_name_help",
-      "default": false,
-      "value": false,
-      "type": "boolean",
-      "ui_text": {
-        "en_US": {
-          "title": "\u6309\u540d\u79f0\u5207\u6362",
-          "description": "This is another way to switch souls. Compared to the method above, it supports more presets, but similarly, you still need to ensure that the preset team is in a locked state",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u6309\u540d\u79f0\u5207\u6362",
-          "description": "\u8fd9\u662f\u5207\u6362\u5fa1\u9b42\u7684\u53e6\u4e00\u79cd\u65b9\u5f0f\uff0c\u5bf9\u6bd4\u4e0a\u65b9\u7684\u65b9\u5f0f\u800c\u8a00\u652f\u6301\u66f4\u591a\u7684\u9884\u8bbe\uff0c\u4f46\u662f\u540c\u6837\u7684\u4f60\u8fd8\u786e\u4fdd\u9884\u8bbe\u961f\u4f0d\u662f\u9501\u5b9a\u72b6\u6001\u7684",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "high_star_group_team_name",
-      "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-      "default": "",
-      "value": "",
-      "type": "string",
-      "ui_text": {
-        "en_US": {
-          "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-          "description": "",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-          "description": "",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "ticket_farming_enable",
-      "title": "\u6309\u7f16\u53f7\u5207\u6362",
-      "default": false,
-      "value": false,
-      "type": "boolean",
-      "ui_text": {
-        "en_US": {
-          "title": "\u6309\u7f16\u53f7\u5207\u6362",
-          "description": "",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u6309\u7f16\u53f7\u5207\u6362",
-          "description": "",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "ticket_farming_group_team",
-      "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-      "description": "switch_group_team_help",
-      "default": "-1,-1",
-      "value": "-1,-1",
-      "type": "string",
-      "ui_text": {
-        "en_US": {
-          "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-          "description": "The initial value is not suitable; you need to set it according to your own situation. \n'1,2' indicates the first preset group and the second team. \nPlease use a comma from the English input method. \nPreset groups support [1-7], and preset teams support [1-4]",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u5206\u7ec4\u3001\u961f\u53f7",
-          "description": "\u521d\u59cb\u503c\u662f\u4e0d\u5408\u9002\u7684\uff0c\u4f60\u9700\u8981\u6839\u636e\u81ea\u5df1\u7684\u60c5\u51b5\u8bbe\u7f6e\n\"1,2\"\u8868\u793a\u7b2c\u4e00\u4e2a\u9884\u8bbe\u7ec4\uff0c\u7b2c\u4e8c\u4e2a\u961f\u4f0d\n\u8bf7\u4f7f\u7528\u82f1\u6587\u8f93\u5165\u6cd5\u4e0b\u7684\u9017\u53f7\n\u9884\u8bbe\u7ec4\u652f\u6301[1-7], \u9884\u8bbe\u961f\u4f0d\u652f\u6301[1-4]",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "ticket_farming_by_name",
-      "title": "\u6309\u540d\u79f0\u5207\u6362",
-      "description": "enable_switch_by_name_help",
-      "default": false,
-      "value": false,
-      "type": "boolean",
-      "ui_text": {
-        "en_US": {
-          "title": "\u6309\u540d\u79f0\u5207\u6362",
-          "description": "This is another way to switch souls. Compared to the method above, it supports more presets, but similarly, you still need to ensure that the preset team is in a locked state",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u6309\u540d\u79f0\u5207\u6362",
-          "description": "\u8fd9\u662f\u5207\u6362\u5fa1\u9b42\u7684\u53e6\u4e00\u79cd\u65b9\u5f0f\uff0c\u5bf9\u6bd4\u4e0a\u65b9\u7684\u65b9\u5f0f\u800c\u8a00\u652f\u6301\u66f4\u591a\u7684\u9884\u8bbe\uff0c\u4f46\u662f\u540c\u6837\u7684\u4f60\u8fd8\u786e\u4fdd\u9884\u8bbe\u961f\u4f0d\u662f\u9501\u5b9a\u72b6\u6001\u7684",
-          "options": {}
-        }
-      }
-    },
-    {
-      "name": "ticket_farming_group_team_name",
-      "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-      "default": "",
-      "value": "",
-      "type": "string",
-      "ui_text": {
-        "en_US": {
-          "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-          "description": "",
-          "options": {}
-        },
-        "zh_CN": {
-          "title": "\u5206\u7ec4\u540d\u3001\u9884\u8bbe\u540d",
-          "description": "",
+          "title": "\u5fa1\u9b42\u88c5\u914d\u5206\u7ec4\u8bbe\u7f6e",
+          "description": "\u586b\u5199\u5206\u7ec4\u548c\u9884\u8bbe\uff0c\u7528\u82f1\u6587\u9017\u53f7\u5206\u9694\u3002\n\u6570\u5b57\u6309\u4f4d\u7f6e\u9009\uff0c\u540d\u79f0\u7528 OCR \u8bc6\u522b\uff0c\u4e24\u8005\u53ef\u6df7\u7528\u3002\n\u4f8b\u5982 1,2 \u9009\u7b2c 1 \u4e2a\u5206\u7ec4\u7684\u7b2c 2 \u4e2a\u9884\u8bbe\uff0c\u5951\u7075,3 \u9009\u300c\u5951\u7075\u300d\u5206\u7ec4\u7684\u7b2c 3 \u4e2a\u9884\u8bbe\u3002\n\u540d\u79f0\u672c\u8eab\u662f\u6570\u5b57\u65f6\u52a0\u82f1\u6587\u53cc\u5f15\u53f7\uff0c\u4f8b\u5982 \u5951\u7075,\"3\"\u3002\n\u5206\u7ec4\u4f4d\u7f6e\u4e3a 1\u20137\uff0c\u9884\u8bbe\u4f4d\u7f6e\u4e3a 1\u20134\u3002",
           "options": {}
         }
       }

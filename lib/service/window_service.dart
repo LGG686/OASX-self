@@ -15,7 +15,7 @@ import 'package:window_manager/window_manager.dart';
 part 'window_service_exit.dart';
 
 const Size _defaultDesktopWindowSize = Size(1200, 800);
-const Size _minimumWindowsWindowSize = Size(260, 420);
+const Size _minimumWindowsWindowSize = Size(520, 320);
 
 class WindowService extends GetxService with WindowListener {
   // ignore: unused_field

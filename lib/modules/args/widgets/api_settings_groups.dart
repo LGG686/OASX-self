@@ -34,7 +34,10 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
       ? value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
       : [];
 
-  List<Widget> sourceChildren(List<Map<String, dynamic>> sources) {
+  List<Widget> sourceChildren(
+    List<Map<String, dynamic>> sources, {
+    required bool dividers,
+  }) {
     final controller = widget.args._controller;
     final result = <Widget>[];
     for (final source in sources) {
@@ -53,7 +56,7 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
       }
       final fields = List<String>.from(source['fields']);
       final labels = source['labels'] is Map ? source['labels'] as Map : {};
-      result.add(const Divider());
+      if (dividers) result.add(const Divider());
       for (final field in fields) {
         final index = group.members.indexWhere(
           (e) => (e as ArgumentModel).title == field,
@@ -87,7 +90,7 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
   }) {
     final group = sources.isEmpty ? id : sources.first['name'] as String;
     return ExpansionTileItem(
-      key: ValueKey('api-${widget.script}-$id'),
+      key: ValueKey('api-${widget.script}-${widget.task}-$id'),
       initiallyExpanded: true,
       isHasTopBorder: false,
       isHasBottomBorder: false,
@@ -151,7 +154,7 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
           ],
         ],
       ),
-      children: sourceChildren(sources),
+      children: sourceChildren(sources, dividers: id != 'battle_presets'),
     );
   }
 
@@ -213,10 +216,6 @@ class _ApiSettingsGroupsState extends State<ApiSettingsGroups> {
         ]),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: sections,
-    );
+    return Column(spacing: 10, children: sections);
   }
 }

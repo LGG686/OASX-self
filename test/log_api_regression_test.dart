@@ -100,6 +100,22 @@ void main() {
   setUp(() => api.setAddress('http://oasx-log-test-${index++}.invalid'));
 
   test(
+    'switching from info to error preserves latest refresh intent',
+    () async {
+      adapter.respond = (_) => jsonResponse(page([]));
+      final controller = ScriptLogBrowserController(scriptName: 'demo');
+
+      controller.selectTab(ScriptLogBrowserTab.error);
+
+      expect(controller.shouldRefreshLatestOnInfoResume, isTrue);
+      await controller.errorListLoading.stream
+          .firstWhere((value) => !value)
+          .timeout(const Duration(seconds: 5));
+      controller.onClose();
+    },
+  );
+
+  test(
     'stale stream cursor reloads latest window and replaces both cursors',
     () async {
       var requests = 0;

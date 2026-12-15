@@ -12,11 +12,13 @@ class TaskParameterPanel extends StatefulWidget {
     required this.controller,
     required this.scriptModel,
     required this.onBack,
+    this.editor,
   });
 
   final HomeDashboardController controller;
   final ScriptModel scriptModel;
   final Future<void> Function() onBack;
+  final ArgsController? editor;
 
   @override
   State<TaskParameterPanel> createState() => _TaskParameterPanelState();
@@ -79,6 +81,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
                 configName: _scriptName,
                 taskName: _taskName,
                 onImported: _reloadCurrentTask,
+                editor: widget.editor,
               ),
             ],
           ),
@@ -117,6 +120,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
                   );
                 }
                 return Args(
+                  argsController: widget.editor,
                   key: ValueKey<String>('args-$_loadKey'),
                   scriptName: _scriptName,
                   taskName: _taskName,
@@ -148,7 +152,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
     final nextTask = widget.controller.activeTaskName.value.trim();
     final nextScript = widget.scriptModel.name.trim();
     final nextScope = widget.controller.linkedScopeScriptsFor(nextScript);
-    final argsController = Get.find<ArgsController>();
+    final argsController = widget.editor ?? Get.find<ArgsController>();
     final nextScopeKey = '$nextScript/$nextTask';
     if (nextTask.isEmpty || nextScopeKey == _loadScopeKey) {
       if (nextTask.isEmpty) {
@@ -195,7 +199,16 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
     } else {
       _loadKey = _loadScopeKey;
     }
-    final argsController = Get.find<ArgsController>();
+    final argsController = widget.editor ?? Get.find<ArgsController>();
+    if (!force &&
+        widget.editor != null &&
+        (argsController.hasDraftChanges ||
+            argsController.isSavingDraft.value)) {
+      argsController.updateScopeScripts(scope, config: script);
+      _loadFuture = Future.value();
+      return;
+    }
+    final dashboard = widget.controller;
     _loadFuture = argsController.loadGroups(
       config: _scriptName,
       task: _taskName,
@@ -203,7 +216,7 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
       scopeScripts: scope,
       fresh: fresh,
       saveArgumentOverride: (config, task, group, argument, type, value) {
-        return widget.controller.applyLinkedSetArgument(
+        return dashboard.applyLinkedSetArgument(
           config: config,
           task: task,
           group: group,

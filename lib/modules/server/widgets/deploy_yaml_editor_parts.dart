@@ -80,18 +80,16 @@ class _DeployYamlSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 2,
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.42),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Padding(padding: const EdgeInsets.all(12), child: content),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border.all(color: theme.dividerColor),
+        borderRadius: BorderRadius.circular(5),
       ),
-    ).paddingOnly(bottom: 10);
+      padding: const EdgeInsets.all(14),
+      child: content,
+    );
   }
 }
 
@@ -128,10 +126,11 @@ class _DeployYamlSectionHeader extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             node.key,
-            style: (level == 0
-                    ? theme.textTheme.titleMedium
-                    : theme.textTheme.titleSmall)
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style:
+                (level == 0
+                        ? theme.textTheme.titleMedium
+                        : theme.textTheme.titleSmall)
+                    ?.copyWith(fontWeight: FontWeight.bold),
           ).expanded(),
           if (comments.isNotEmpty) _DeployYamlHelpTooltip(message: comments),
         ],

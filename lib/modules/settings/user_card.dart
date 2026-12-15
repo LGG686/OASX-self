@@ -82,8 +82,12 @@ class _LoginInputFieldState extends State<_LoginInputField> {
     return Obx(() {
       _syncTextController();
       return SizedBox(
-        width: 220,
+        width: PlatformUtils.isWindows ? 278 : 220,
         child: TextField(
+          decoration:
+              widget.type == _LoginFieldType.address && PlatformUtils.isWindows
+              ? const InputDecoration(hintText: '127.0.0.1:22288')
+              : const InputDecoration(),
           controller: _controller,
           focusNode: _focusNode,
           obscureText: widget.type == _LoginFieldType.password,
@@ -97,10 +101,10 @@ class _LoginInputFieldState extends State<_LoginInputField> {
             bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
           ),
           textInputAction: TextInputAction.done,
-          onTapOutside:
-              PlatformUtils.isWeb ? null : (_) => _focusNode.unfocus(),
-          onEditingComplete:
-              PlatformUtils.isWeb ? null : _focusNode.unfocus,
+          onTapOutside: PlatformUtils.isWeb
+              ? null
+              : (_) => _focusNode.unfocus(),
+          onEditingComplete: PlatformUtils.isWeb ? null : _focusNode.unfocus,
           onChanged: (text) {
             switch (widget.type) {
               case _LoginFieldType.address:

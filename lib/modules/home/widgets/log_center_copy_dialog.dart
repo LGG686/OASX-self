@@ -78,7 +78,7 @@ class _LogCenterCopyDialogState extends State<LogCenterCopyDialog> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: Border.all(color: theme.colorScheme.outlineVariant),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Scrollbar(
                     controller: _scrollController,

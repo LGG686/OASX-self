@@ -61,17 +61,32 @@ void main() {
       const ValueKey('TEST-switch_soul_config-high_star_group_team'),
     );
     expect(highSoul, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('TEST-switch_soul_config-high_star_enable')),
+      findsOneWidget,
+    );
+    expect(
+      controller.findArgument('switch_soul_config', 'high_star_by_name'),
+      isNull,
+    );
+    expect(
+      controller.findArgument(
+        'switch_soul_config',
+        'high_star_group_team_name',
+      ),
+      isNull,
+    );
     await tester.ensureVisible(highSoul);
     await tester.enterText(
       find.descendant(of: highSoul, matching: find.byType(TextFormField)),
-      '3,2',
+      '契灵,"3"',
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(
       controller
           .findArgument('switch_soul_config', 'high_star_group_team')!
           .value,
-      '3,2',
+      '契灵,"3"',
     );
     expect(
       controller
@@ -113,7 +128,7 @@ void main() {
       controller
           .findArgument('switch_soul_config', 'high_star_group_team')!
           .value,
-      '3,2',
+      '契灵,"3"',
     );
     expect(tester.takeException(), isNull);
   });

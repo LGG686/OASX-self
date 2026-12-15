@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:oasx/service/dock_preferences.dart';
+import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:get/get.dart';
 import 'package:styled_widget/styled_widget.dart';
 
@@ -36,6 +39,48 @@ class SystemSettingsCard extends StatelessWidget {
           SettingItem(
             left: Text(I18n.rememberWindowPositionSize.tr),
             right: const WindowStateSwitch(),
+          ),
+        if (PlatformUtils.isWindows)
+          SettingItem(
+            left: Text(
+              Get.locale?.languageCode == 'en'
+                  ? 'Confirm before closing OASX'
+                  : '关闭前端时确认',
+            ),
+            right: Obx(() {
+              final service = Get.find<AppExitService>();
+              return Checkbox(
+                value: !service.skipExitConfirmDialog.value,
+                onChanged: (value) =>
+                    service.updateSkipExitConfirmDialog(value != true),
+              );
+            }),
+          ),
+        if (PlatformUtils.isWindows)
+          SettingItem(
+            left: Text(
+              Get.locale?.languageCode == 'en'
+                  ? 'Remember workbench divider positions'
+                  : '记住工作台分隔条位置',
+            ),
+            right: StatefulBuilder(
+              builder: (context, refresh) {
+                final prefs = DockPreferences(GetStorage());
+                return Checkbox(
+                  value: prefs.enabled,
+                  onChanged: (value) {
+                    prefs.toggle(value == true);
+                    if (value == true &&
+                        Get.isRegistered<HomeDashboardController>()) {
+                      Get.find<HomeDashboardController>().dockCommand?.call(
+                        'saveLayout',
+                      );
+                    }
+                    refresh(() {});
+                  },
+                );
+              },
+            ),
           ),
         if (PlatformUtils.isDesktop)
           SettingItem(

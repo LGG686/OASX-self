@@ -16,6 +16,8 @@ class TaskStatusPanel extends StatefulWidget {
     required this.onQuickRun,
     required this.onQuickWait,
     required this.onEditTask,
+    this.onInspect,
+    this.inspected,
     this.scheduledDate,
     this.compact = false,
   });
@@ -27,6 +29,8 @@ class TaskStatusPanel extends StatefulWidget {
   final Future<void> Function(String taskName) onQuickRun;
   final Future<void> Function(String taskName) onQuickWait;
   final Future<void> Function(String taskName) onEditTask;
+  final ValueChanged<String>? onInspect;
+  final String? inspected;
   final DateTime? scheduledDate;
   final bool compact;
 
@@ -64,6 +68,12 @@ class _TaskStatusPanelState extends State<TaskStatusPanel> {
       final quickScheduleLocked = widget.controller.isBulkQuickScheduling;
       final rawTasks = _collectTasks(widget.scriptModel);
       _pruneHiddenTaskIds(rawTasks);
+      final selectedName = rawTasks.any((e) => e.name == widget.inspected)
+          ? widget.inspected
+          : rawTasks.firstOrNull?.name;
+      final nextTask = rawTasks
+          .where((t) => t.type != TaskStatusType.running)
+          .firstOrNull;
       final visibleTasks = rawTasks
           .where((task) => !_hiddenTaskIds.contains(task.rowId))
           .where(_matchesTaskQuery)
@@ -80,7 +90,27 @@ class _TaskStatusPanelState extends State<TaskStatusPanel> {
       return Column(
         children: [
           _buildSearchField(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
+          if (widget.compact)
+            Container(
+              height: 30,
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: DefaultTextStyle(
+                style: Theme.of(context).textTheme.bodySmall!,
+                child: const Row(
+                  children: [
+                    SizedBox(width: 118, child: Text('计划时间')),
+                    Expanded(child: Text('任务名称')),
+                    SizedBox(width: 66, child: Text('状态')),
+                    SizedBox(
+                      width: 120,
+                      child: Text('操作', textAlign: TextAlign.center),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Expanded(
             child: visibleTasks.isEmpty
                 ? Center(child: Text(_emptyMessage))
@@ -89,30 +119,40 @@ class _TaskStatusPanelState extends State<TaskStatusPanel> {
                     controller: _scrollController,
                     padding: EdgeInsets.zero,
                     itemCount: visibleTasks.length,
-                    separatorBuilder: (_, __) =>
-                        SizedBox(height: widget.compact ? 4 : 10),
+                    separatorBuilder: (_, __) => widget.compact
+                        ? const Divider(height: 1)
+                        : const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final task = visibleTasks[index];
                       return Obx(
-                        () => TaskStatusRow(
-                          key: ValueKey(task.rowId),
-                          controller: widget.controller,
-                          sourceScriptName: widget.scriptModel.name,
-                          task: task,
-                          canQuickSchedule: widget.canQuickScheduleTask(
-                            task.name,
+                        () => GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.onInspect == null
+                              ? null
+                              : () => widget.onInspect!(task.name),
+                          child: TaskStatusRow(
+                            key: ValueKey(task.rowId),
+                            controller: widget.controller,
+                            sourceScriptName: widget.scriptModel.name,
+                            task: task,
+                            canQuickSchedule: widget.canQuickScheduleTask(
+                              task.name,
+                            ),
+                            quickScheduleLocked: quickScheduleLocked,
+                            onSetNextRun: widget.onSetNextRun,
+                            onQuickRun: widget.onQuickRun,
+                            onQuickWait: widget.onQuickWait,
+                            onEditTask: widget.onEditTask,
+                            onDisableTask: _disableTask,
+                            onDismissed: _markTaskHidden,
+                            dragEnabled:
+                                widget.controller.canUseDesktopDragCopy,
+                            swipeEnabled: !_isSwipeDisabled(task),
+                            activeDragPayload: dragPayload,
+                            compact: widget.compact,
+                            selected: task.name == selectedName,
+                            next: task == nextTask,
                           ),
-                          quickScheduleLocked: quickScheduleLocked,
-                          onSetNextRun: widget.onSetNextRun,
-                          onQuickRun: widget.onQuickRun,
-                          onQuickWait: widget.onQuickWait,
-                          onEditTask: widget.onEditTask,
-                          onDisableTask: _disableTask,
-                          onDismissed: _markTaskHidden,
-                          dragEnabled: widget.controller.canUseDesktopDragCopy,
-                          swipeEnabled: !_isSwipeDisabled(task),
-                          activeDragPayload: dragPayload,
-                          compact: widget.compact,
                         ),
                       );
                     },

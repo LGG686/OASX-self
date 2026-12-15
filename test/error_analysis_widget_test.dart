@@ -93,8 +93,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('下载错误报告'), findsOneWidget);
+      expect(find.byType(ActionPathCard), findsNothing);
+      await tester.tap(find.byTooltip('报告选项与操作轨迹'));
+      await tester.pumpAndSettle();
       expect(find.byType(ActionPathCard), findsOneWidget);
       expect(tester.takeException(), isNull);
+      Navigator.of(tester.element(find.byType(ActionPathCard))).pop();
+      await tester.pumpAndSettle();
       if (preview.isNotEmpty) {
         final boundary =
             boundaryKey.currentContext!.findRenderObject()!
@@ -252,6 +258,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('下载错误报告'), findsOneWidget);
+    await tester.tap(find.byTooltip('报告选项与操作轨迹'));
     await tester.pumpAndSettle();
     expect(find.text('下载 Markdown 报告（图片和日志）'), findsOneWidget);
     expect(find.text('任务详细设置'), findsOneWidget);

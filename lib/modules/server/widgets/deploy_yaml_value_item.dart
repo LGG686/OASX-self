@@ -19,7 +19,10 @@ class _DeployYamlValueItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final label = _DeployYamlValueLabel(label: line.key, comments: comments);
+        final label = _DeployYamlValueLabel(
+          label: line.key,
+          comments: comments,
+        );
         final input = line.isBoolean ? _buildSwitch() : _buildTextField();
         final labelWidth = _labelWidth(context, constraints.maxWidth);
         if (!_canUseHorizontalLayout(constraints.maxWidth, labelWidth)) {
@@ -68,7 +71,7 @@ class _DeployYamlValueItem extends StatelessWidget {
     if (line.isBoolean) {
       return 64;
     }
-    final desired = (controller.text.length * 9.0 + 48).clamp(180.0, 520.0);
+    final desired = controller.text.length <= 18 ? 220.0 : 520.0;
     final available = maxWidth - labelWidth - 24;
     return desired.clamp(_minimumInputWidth, available);
   }

@@ -225,6 +225,7 @@ class Args extends StatelessWidget {
         children: [
           Expanded(child: content),
           ArgsDraftBar(
+            editor: _controller,
             scriptName: selectedScript,
             taskName: selectedTask,
             onCancel: onCancel,
@@ -327,11 +328,13 @@ class Args extends StatelessWidget {
 class ArgsDraftBar extends StatelessWidget {
   const ArgsDraftBar({
     super.key,
+    this.editor,
     required this.scriptName,
     required this.taskName,
     this.onCancel,
   });
 
+  final ArgsController? editor;
   final String scriptName;
   final String taskName;
   final Future<void> Function()? onCancel;
@@ -339,7 +342,7 @@ class ArgsDraftBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final controller = Get.find<ArgsController>();
+      final controller = editor ?? Get.find<ArgsController>();
       final dirtyCount = controller.dirtyFieldKeys.length;
       final scopeCount = controller.scopeScriptCount.value;
       final pendingCount = dirtyCount * scopeCount;

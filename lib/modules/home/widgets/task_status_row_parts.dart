@@ -26,38 +26,54 @@ class _TaskMeta extends StatelessWidget {
     final title = Text(
       task.name.tr,
       maxLines: 1,
-      overflow: TextOverflow.visible,
+      overflow: TextOverflow.ellipsis,
       softWrap: false,
       style: Theme.of(context).textTheme.labelLarge,
     );
     if (compact) {
       final date = DateTime.tryParse(task.timeText);
+      final text = date == null
+          ? task.timeText
+          : '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+      final today = DateTime.now();
+      final day = date == null || DateUtils.isSameDay(today, date)
+          ? ''
+          : '${date.month}/${date.day} ';
       return Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          if (task.timeText.isNotEmpty) ...[
-            Tooltip(
-              message: task.timeText,
-              child: DateTimePicker(
-                value: task.timeText,
-                displayText: date == null
-                    ? task.timeText
-                    : '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
-                notHoverStyle: Theme.of(context).textTheme.bodySmall,
-                onChange: (value) => unawaited(onSetNextRun(task.name, value)),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
-          dragEnabled
-              ? Draggable<ConfigDragPayload>(
-                  data: payload,
-                  feedback: DragCopyFeedback(label: payload.displayLabel),
-                  onDragStarted: () => controller.startConfigDrag(payload),
-                  onDragEnd: (_) => controller.clearConfigDrag(),
-                  child: title,
-                )
-              : title,
+          SizedBox(
+            width: 94,
+            child: task.timeText.isEmpty
+                ? const Text('—')
+                : Tooltip(
+                    message: task.timeText,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: DateTimePicker(
+                          value: task.timeText,
+                          displayText: '$day$text',
+                          notHoverStyle: Theme.of(context).textTheme.bodySmall,
+                          onChange: (value) =>
+                              unawaited(onSetNextRun(task.name, value)),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+          Expanded(
+            child: dragEnabled
+                ? LongPressDraggable<ConfigDragPayload>(
+                    delay: const Duration(milliseconds: 320),
+                    data: payload,
+                    feedback: DragCopyFeedback(label: payload.displayLabel),
+                    onDragStarted: () => controller.startConfigDrag(payload),
+                    onDragEnd: (_) => controller.clearConfigDrag(),
+                    child: title,
+                  )
+                : title,
+          ),
         ],
       );
     }
@@ -66,7 +82,8 @@ class _TaskMeta extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         dragEnabled
-            ? Draggable<ConfigDragPayload>(
+            ? LongPressDraggable<ConfigDragPayload>(
+                delay: const Duration(milliseconds: 320),
                 data: payload,
                 feedback: DragCopyFeedback(label: payload.displayLabel),
                 onDragStarted: () => controller.startConfigDrag(payload),
@@ -170,9 +187,9 @@ class _TaskActionIcon extends StatelessWidget {
       tooltip: tooltip,
       padding: EdgeInsets.zero,
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: Icon(icon, size: 18),
     );
   }
 }

@@ -130,6 +130,7 @@ class HomeDashboardController extends GetxController {
   final activeScriptName = ''.obs;
   final selectedScriptList = <String>[].obs;
   final workbenchPage = HomeWorkbenchPage.scripts.obs;
+  void Function(String)? dockCommand;
   final workbenchCollectionWidth = kHomeWorkbenchDefaultCollectionWidth.obs;
   final workbenchSplitRatio = kHomeWorkbenchDefaultSplitRatio.obs;
   final workbenchLayoutMode = HomeWorkbenchLayoutMode.singlePane.obs;

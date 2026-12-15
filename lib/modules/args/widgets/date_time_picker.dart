@@ -3,7 +3,7 @@
 part of args;
 
 final dateDaysInWeek = List.generate(
-  7,
+  8, // 00 through 07, inclusive.
   (index) => index < 10 ? '0$index' : '$index',
 ).toList();
 final dateHours = List.generate(

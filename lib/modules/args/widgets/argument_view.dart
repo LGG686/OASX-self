@@ -1,5 +1,15 @@
 part of args;
 
+Widget _settingHint(ArgumentModel model, Widget child) {
+  final text = model.descriptionText.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (text.isEmpty) return child;
+  final chars = text.characters;
+  return Tooltip(
+    message: chars.length <= 20 ? text : '${chars.take(19)}…',
+    child: child,
+  );
+}
+
 class ArgumentView extends StatefulWidget {
   const ArgumentView({
     required this.setArgument,
@@ -30,6 +40,7 @@ class ArgumentView extends StatefulWidget {
 
 class _ArgumentViewState extends State<ArgumentView> {
   Timer? timer;
+  bool landscape = true;
   late final TextEditingController _textController;
   late final FocusNode _focusNode;
 
@@ -68,13 +79,14 @@ class _ArgumentViewState extends State<ArgumentView> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      landscape = MediaQuery.of(context).orientation == Orientation.landscape;
       _syncTextController();
       final title = _title();
       final form = _buildFormSection();
       if (widget.compact) {
-        return Tooltip(
-          message: model.descriptionText,
-          child: LayoutBuilder(
+        return _settingHint(
+          model,
+          LayoutBuilder(
             builder: (context, constraints) => Row(
               children: [
                 Expanded(child: Text('${widget.label ?? model.label}：')),
@@ -93,42 +105,27 @@ class _ArgumentViewState extends State<ArgumentView> {
           ),
         );
       }
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 480;
-          if (wide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      final field = landscape
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(child: title),
                 const SizedBox(width: 12),
                 Expanded(child: form),
               ],
-            ).padding(bottom: 8);
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [title, form],
-          ).padding(bottom: 8);
-        },
-      );
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [title, form],
+            );
+      return _settingHint(model, field).padding(bottom: 8);
     });
   }
 
   Widget _title() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(
-          widget.label ?? model.label,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        if (model.descriptionText.isNotEmpty)
-          SelectableText(
-            model.descriptionText,
-            style: Theme.of(context).textTheme.bodySmall,
-          ).padding(top: 4),
-      ],
+    return SelectableText(
+      widget.label ?? model.label,
+      style: Theme.of(context).textTheme.bodyMedium,
     );
   }
 
@@ -300,27 +297,18 @@ class _ArgumentViewState extends State<ArgumentView> {
     );
   }
 
-  void _scheduleStringChange(String value) {
-    timer?.cancel();
-    timer = Timer(
-      const Duration(milliseconds: 150),
-      () => onStringChanged(value),
-    );
-  }
+  void _scheduleStringChange(String value) => _editText(value, onStringChanged);
+  void _scheduleNumberChange(String value) => _editText(value, onNumberChanged);
+  void _scheduleIntegerChange(String value) =>
+      _editText(value, onIntegerChanged);
 
-  void _scheduleNumberChange(String value) {
+  void _editText(String value, ValueChanged<String> change) {
     timer?.cancel();
-    timer = Timer(
-      const Duration(milliseconds: 150),
-      () => onNumberChanged(value),
-    );
-  }
-
-  void _scheduleIntegerChange(String value) {
-    timer?.cancel();
-    timer = Timer(
-      const Duration(milliseconds: 150),
-      () => onIntegerChanged(value),
-    );
+    // Local drafts must be current even if the tab closes before the next frame.
+    if (_isDraftMode) {
+      change(value);
+      return;
+    }
+    timer = Timer(const Duration(milliseconds: 150), () => change(value));
   }
 }

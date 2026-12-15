@@ -1,3 +1,4 @@
+import 'package:oasx/modules/common/widgets/desktop_controls.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -22,9 +23,10 @@ class _DeployImportDialogState extends State<DeployImportDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(I18n.importDeployFile.tr),
-      content: _buildDropArea(context),
+    return DesktopDialog(
+      title: I18n.importDeployFile.tr,
+      icon: Icons.file_download_outlined,
+      width: 460,
       actions: [
         TextButton(onPressed: Get.back, child: Text(I18n.cancel.tr)),
         FilledButton(
@@ -32,6 +34,7 @@ class _DeployImportDialogState extends State<DeployImportDialog> {
           child: Text(I18n.confirm.tr),
         ),
       ],
+      child: _buildDropArea(context),
     );
   }
 
@@ -46,26 +49,27 @@ class _DeployImportDialogState extends State<DeployImportDialog> {
       onDropEnded: (_) => _setDragging(false),
       onPerformDrop: _onPerformDrop,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(5),
         onTap: _pickFile,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: _dragging
                 ? theme.colorScheme.primaryContainer.withValues(alpha: 0.28)
-                : theme.colorScheme.surfaceContainerHighest
-                    .withValues(alpha: 0.34),
+                : theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.34,
+                  ),
             border: Border.all(
               color: _dragging
                   ? theme.colorScheme.primary
                   : theme.colorScheme.outlineVariant,
               style: BorderStyle.solid,
             ),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(5),
           ),
           child: Center(child: _buildDropText(theme)).paddingAll(18),
         ),
       ),
-    ).constrained(width: 360, height: 140);
+    ).constrained(width: double.infinity, height: 140);
   }
 
   DropOperation _onDropOver(DropOverEvent event) {
@@ -90,10 +94,8 @@ class _DeployImportDialogState extends State<DeployImportDialog> {
           }
           _selectPath(uri.toFilePath());
         },
-        onError: (_) => Get.snackbar(
-          I18n.tip.tr,
-          I18n.deployFileImportFailed.tr,
-        ),
+        onError: (_) =>
+            Get.snackbar(I18n.tip.tr, I18n.deployFileImportFailed.tr),
       );
       return;
     }

@@ -7,6 +7,7 @@ import 'package:oasx/utils/platform_utils.dart';
 
 PreferredSizeWidget buildPlatformAppBar(
   BuildContext context, {
+  bool compactCaption = false,
   bool isCollapsed = false,
   VoidCallback? onMenuPressed,
   String? routePath,
@@ -16,6 +17,7 @@ PreferredSizeWidget buildPlatformAppBar(
   return switch (platform) {
     PlatformType.windows => _windowAppbar(
       context,
+      compactCaption: compactCaption,
       onMenuPressed: isCollapsed ? onMenuPressed : null,
       routePath: routePath,
       trailingActions: trailingActions,
@@ -47,11 +49,13 @@ PreferredSizeWidget buildPlatformAppBar(
 
 PreferredSizeWidget _windowAppbar(
   BuildContext context, {
+  required bool compactCaption,
   VoidCallback? onMenuPressed,
   String? routePath,
   List<Widget> trailingActions = const [],
 }) {
   return WindowsCaptionBar(
+    compact: compactCaption,
     brightness: Theme.of(context).brightness,
     onMenuPressed: onMenuPressed,
     routePath: routePath,

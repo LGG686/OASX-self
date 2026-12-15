@@ -3,15 +3,18 @@ part of 'index.dart';
 extension _HomeViewActions on _HomeViewState {
   Widget _buildDashboardBody() {
     return Obx(() {
-      if (controller.startupLoadingMessage.value.isNotEmpty) {
+      if ((PlatformUtils.isWindows && !_startupRequested) ||
+          controller.startupLoadingMessage.value.isNotEmpty) {
         return const SizedBox.expand();
       }
       if (controller.isStartupConnectionFailed.value &&
-          scriptService.scriptOrderList.isEmpty) {
+          (PlatformUtils.isWindows || scriptService.scriptOrderList.isEmpty)) {
         return _buildConnectionFailedView();
       }
       return Padding(
-        padding: const EdgeInsets.all(12),
+        padding: PlatformUtils.isWindows
+            ? EdgeInsets.zero
+            : const EdgeInsets.all(12),
         child: ConfigWorkbench(
           controller: controller,
           scriptService: scriptService,
@@ -40,16 +43,17 @@ extension _HomeViewActions on _HomeViewState {
                 );
               }
               return Icon(
-                Icons.cloud_off_rounded,
+                Icons.cloud_off_outlined,
                 size: 34,
-                color: Theme.of(context).colorScheme.outline,
+                color: PlatformUtils.isWindows
+                    ? (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xffbdc6cb)
+                          : const Color(0xff647079))
+                    : Theme.of(context).colorScheme.outline,
               );
             }),
             const SizedBox(height: 12),
-            Text(
-              I18n.homeConnectionRetryHint.tr,
-              textAlign: TextAlign.center,
-            ),
+            Text(I18n.homeConnectionRetryHint.tr, textAlign: TextAlign.center),
           ],
         ),
       ),

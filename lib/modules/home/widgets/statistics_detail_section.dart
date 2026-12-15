@@ -22,10 +22,10 @@ class ScriptStatisticsDetailSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (taskName.trim().isEmpty) {
-      return _DetailPlaceholder(
-        label: I18n.homeStatsNoTaskSelected.tr,
-      );
+      return _DetailPlaceholder(label: I18n.homeStatsNoTaskSelected.tr);
     }
+    final abnormal = runs.where((r) => r.status == 'abnormal').length;
+    final stopped = runs.where((r) => r.status == 'stopped').length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -33,6 +33,12 @@ class ScriptStatisticsDetailSection extends StatelessWidget {
           '${I18n.homeStatsRunDetails.tr}: ${taskName.tr}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
+        if (abnormal + stopped > 0)
+          Text(
+            Get.locale?.languageCode == 'en'
+                ? 'Abnormal exits $abnormal · Stopped $stopped'
+                : '异常终止 $abnormal 次 · 停止 $stopped 次',
+          ),
         const SizedBox(height: 10),
         if (runs.isEmpty)
           _DetailPlaceholder(label: I18n.homeStatsTaskDetailEmpty.tr)
@@ -40,8 +46,9 @@ class ScriptStatisticsDetailSection extends StatelessWidget {
           ...List.generate(runs.length, (index) {
             final displayIndex = runs.length - index;
             return Padding(
-              padding:
-                  EdgeInsets.only(bottom: index == runs.length - 1 ? 0 : 8),
+              padding: EdgeInsets.only(
+                bottom: index == runs.length - 1 ? 0 : 8,
+              ),
               child: _RunCard(
                 taskName: taskName,
                 run: runs[index],
@@ -66,9 +73,7 @@ class _DetailPlaceholder extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Text(
         label,
@@ -95,6 +100,17 @@ class _RunCard extends StatelessWidget {
     final color = statisticsTaskColor(taskName);
     final scheme = Theme.of(context).colorScheme;
     final hasBattle = run.battleCount > 0;
+    final (zh, en) = switch (run.status) {
+      'abnormal' => ('异常终止', 'Abnormal exit'),
+      'stopped' => ('已停止', 'Stopped'),
+      'completed' => ('已完成', 'Completed'),
+      'failed' => ('任务失败', 'Failed'),
+      'waiting' => ('等待协作', 'Waiting for partner'),
+      'interrupted' => ('中断，原因未知', 'Interrupted, cause unknown'),
+      'open' => ('未收到结束记录', 'No end recorded'),
+      'ended' => ('已结束', 'Ended'),
+      _ => ('', ''),
+    };
     return Card(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -117,9 +133,9 @@ class _RunCard extends StatelessWidget {
               child: Text(
                 '$serialNumber',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -130,19 +146,28 @@ class _RunCard extends StatelessWidget {
                   Text(
                     formatStatisticsClockTimeRange(run.startTime, run.endTime),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                  if (zh.isNotEmpty)
+                    Text(
+                      Get.locale?.languageCode == 'en' ? en : zh,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const {'failed', 'abnormal'}.contains(run.status)
+                            ? scheme.error
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
                   const SizedBox(height: 6),
                   Text(
                     hasBattle
                         ? '${I18n.homeStatsBattleCount.tr}: ${run.battleCount}  ·  '
-                            '${I18n.homeStatsBattleAvgDuration.tr}: '
-                            '${formatStatisticsDuration(run.battleAvgDurationSeconds)}'
+                              '${I18n.homeStatsBattleAvgDuration.tr}: '
+                              '${formatStatisticsDuration(run.battleAvgDurationSeconds)}'
                         : I18n.homeStatsNoBattle.tr,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -150,9 +175,9 @@ class _RunCard extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               formatStatisticsDuration(run.durationSeconds),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
         ),
