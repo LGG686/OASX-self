@@ -9,6 +9,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:oasx/api/api_client.dart';
 import 'package:oasx/api/api_interceptor.dart';
 import 'package:oasx/modules/args/index.dart';
+import 'package:oasx/modules/common/models/storage_key.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/home/controllers/statistics_controller.dart';
 import 'package:oasx/modules/home/models/config_model.dart';
@@ -127,7 +128,7 @@ void main() {
   });
   tearDown(() => Get.reset());
 
-  HomeDashboardController setup() {
+  HomeDashboardController setup({_Storage? storage}) {
     Get.put(WebSocketService());
     final scripts = Get.put<ScriptService>(_Scripts());
     final now = DateTime.now();
@@ -162,7 +163,7 @@ void main() {
       scripts.scriptModelMap[name] = model;
       scripts.scriptOrderList.add(name);
     }
-    final controller = Get.put(HomeDashboardController(storage: _Storage()));
+    final controller = Get.put(HomeDashboardController(storage: storage ?? _Storage()));
     controller.activeScriptName.value = 'CDB';
     controller.activeWorkbenchSidebarTab.value = HomeWorkbenchTab.stats;
     Get.put(ArgsController());
@@ -289,6 +290,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(scroll.offset, greaterThan(before));
       final distribution = find.byType(TaskDateDistribution);
+      expect(find.text('今天'), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('task-date-distribution-toggle')),
+      );
+      await tester.pump();
+      expect(find.text('今天'), findsOneWidget);
       final panel = tester.getRect(distribution);
       controller.activeWorkbenchSidebarTab.value = HomeWorkbenchTab.logs;
       await tester.pump(const Duration(milliseconds: 400));
@@ -464,11 +471,40 @@ void main() {
         ),
       ),
     );
+    expect(find.text('今天'), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('task-date-distribution-toggle')),
+    );
+    await tester.pump();
     await tester.tap(find.text('今天'));
     await tester.pump();
     expect(selected, today);
     await tester.tap(find.text('今天'));
     await tester.pump();
     expect(selected, isNull);
+  });
+
+  test('top strip custom order moves entries, persists and resets', () {
+    final storage = _Storage();
+    final controller = setup(storage: storage);
+    expect(
+      controller.orderedScripts.take(3).map((script) => script.name),
+      ['CDB', 'CDB-1', 'CDB-2'],
+    );
+    controller.moveScriptDisplayOrder('CDB-2', -1);
+    expect(
+      controller.orderedScripts.take(3).map((script) => script.name),
+      ['CDB', 'CDB-2', 'CDB-1'],
+    );
+    expect(
+      jsonDecode(storage.data[StorageKey.homeScriptDisplayOrder.name] as String),
+      contains('CDB-2'),
+    );
+    controller.resetScriptDisplayOrder();
+    expect(
+      controller.orderedScripts.take(3).map((script) => script.name),
+      ['CDB', 'CDB-1', 'CDB-2'],
+    );
+    expect(controller.scriptDisplayOrder, isEmpty);
   });
 }

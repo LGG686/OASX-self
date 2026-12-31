@@ -255,6 +255,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('下载 Markdown 报告（图片和日志）'), findsOneWidget);
     expect(find.text('任务详细设置'), findsOneWidget);
+    expect(find.text('错误日志'), findsOneWidget);
+    expect(find.text('没有错误截图'), findsOneWidget);
     expect(controller.includeErrorTaskSettings.value, isFalse);
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
@@ -287,7 +289,7 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(FilterChip), findsNWidgets(3));
+    expect(find.byType(FilterChip), findsNWidgets(4));
     await tester.tap(find.byType(FilterChip).first);
     await tester.pump();
     expect(

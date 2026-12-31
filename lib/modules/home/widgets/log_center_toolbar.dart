@@ -67,7 +67,8 @@ class LogCenterToolbar extends StatelessWidget {
 
   /// Returns whether wrapping can affect the current log text.
   bool _shouldShowWrapAction() {
-    return controller.activeTab.value == ScriptLogBrowserTab.info;
+    return controller.activeTab.value == ScriptLogBrowserTab.info ||
+        controller.errorDetailVisible.value;
   }
 
   /// Builds the info/error tab selector.

@@ -113,9 +113,16 @@ extension HomeDashboardWorkspaceX on HomeDashboardController {
 
   List<ScriptModel> get orderedScripts {
     final models = <ScriptModel>[];
+    final seen = <String>{};
+    for (final name in scriptDisplayOrder) {
+      final model = _scriptService.findScriptModel(name);
+      if (model != null && seen.add(model.name)) {
+        models.add(model);
+      }
+    }
     for (final name in _scriptService.scriptOrderList) {
       final model = _scriptService.findScriptModel(name);
-      if (model != null) {
+      if (model != null && seen.add(model.name)) {
         models.add(model);
       }
     }

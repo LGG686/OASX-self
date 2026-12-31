@@ -60,4 +60,51 @@ void main() {
     expect(result.events.first.time.year, 2026);
     expect(result.events.last.kind, ScriptActionKind.swipe);
   });
+
+  test('parses HumanTrail points and merges the following Swipe line', () {
+    final result = parseScriptAnalysis([
+      line(1, '[Task] AreaBoss (Enable, 5, now)'),
+      line(
+        2,
+        '2026-09-03 08:26:20.000 | human_swipe.py | INFO | '
+        'HumanTrail (100,200) -> (300,400) duration=0.200s points=3 '
+        'trail=100,200;200,250;300,400',
+      ),
+      line(
+        3,
+        '2026-09-03 08:26:20.205 | control.py | INFO | '
+        '[0.21s] Swipe ( 100,  200) -> ( 300,  400)',
+      ),
+    ], '2026-09-03');
+
+    expect(result.events, hasLength(1));
+    final swipe = result.events.single;
+    expect(swipe.kind, ScriptActionKind.swipe);
+    expect(swipe.control, 'HumanSwipe');
+    expect(swipe.hasTrail, isTrue);
+    expect(swipe.trail.map((point) => point.x).toList(), [100, 200, 300]);
+    expect(swipe.trail.map((point) => point.y).toList(), [200, 250, 400]);
+  });
+
+  test('filters analysis events by task', () {
+    final result = parseScriptAnalysis([
+      line(1, '[Task] AreaBoss (Enable, 5, now)'),
+      line(
+        2,
+        '2026-09-03 08:25:05.000 | control.py | INFO | '
+        '[0.05s] Click ( 100,  200) @ SAFE_RANDOM_CLICK',
+      ),
+      line(3, '[Task] Chess (Enable)'),
+      line(
+        4,
+        '2026-09-03 08:25:06.000 | control.py | INFO | '
+        '[0.05s] Click ( 300,  400) @ SAFE_RANDOM_CLICK',
+      ),
+    ], '2026-09-03');
+
+    expect(result.tasks, ['AreaBoss', 'Chess']);
+    expect(result.filteredByTask('Chess').clickCount, 1);
+    expect(result.filteredByTask('Chess').events.single.startX, 300);
+    expect(result.filteredByTask('').events, hasLength(2));
+  });
 }

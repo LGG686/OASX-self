@@ -91,7 +91,6 @@ class ConfigWorkbench extends StatelessWidget {
         }
         return DesktopWorkbench(
           controller: controller,
-          legacy: legacy,
           loadingAddScript: loadingAddScript,
           refreshingScripts: refreshingScripts,
           onAddScript: onAddScriptTap,

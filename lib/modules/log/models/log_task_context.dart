@@ -46,49 +46,74 @@ Map<String, String> _buildCanonicalIndex() {
   return index;
 }
 
-/// Use the same runtime translations as the task catalog, including backend additions.
-/// Resolve on demand because remote translations may arrive after logs are opened.
-String _canonicalTask(String value) {
+Map<String, String> _ensureCanonicalIndex() {
   final signature = _translationsSignature();
   if (_canonicalIndex == null || _canonicalIndexSignature != signature) {
     _canonicalIndex = _buildCanonicalIndex();
     _canonicalIndexSignature = signature;
   }
-  return _canonicalIndex![_normalizeTaskKey(value)] ?? value;
+  return _canonicalIndex!;
 }
+
+/// Snapshot of the main-isolate translation index for background parsing.
+Map<String, String> buildTaskCanonicalIndex() =>
+    Map<String, String>.of(_ensureCanonicalIndex());
+
+/// Use the same runtime translations as the task catalog, including backend additions.
+/// Resolve on demand because remote translations may arrive after logs are opened.
+String _canonicalTask(String value) =>
+    _ensureCanonicalIndex()[_normalizeTaskKey(value)] ?? value;
 
 /// Tracks only level-0 task headings, not battle/page subheadings.
 /// save_error_log keeps the final separator plus the preceding two lines,
 /// so these headings survive even when scheduler/[Task] messages are omitted.
 class LogTaskContext {
+  LogTaskContext({Map<String, String>? taskCanonicalIndex})
+    : _taskCanonicalIndex = taskCanonicalIndex;
+
+  final Map<String, String>? _taskCanonicalIndex;
   String? task;
   String? fallbackTask;
   bool _separator = false;
   String? _heading;
 
+  String _resolveTask(String value) {
+    final index = _taskCanonicalIndex;
+    if (index == null) return _canonicalTask(value);
+    return index[_normalizeTaskKey(value)] ?? value;
+  }
+
   void consume(String line) {
-    final explicit = _taskTagRe.firstMatch(line);
+    final explicit = (line.contains('[Task]') ||
+            line.contains('Scheduler: Start task'))
+        ? _taskTagRe.firstMatch(line)
+        : null;
     if (explicit != null) {
-      task = _canonicalTask(explicit.group(1) ?? explicit.group(2)!);
+      task = _resolveTask(explicit.group(1) ?? explicit.group(2)!);
     }
-    final trimmed = line.trim();
-    if (_separatorRe.hasMatch(trimmed)) {
-      if (_heading != null) {
-        task = _heading!.toUpperCase() == 'START'
-            ? null
-            : _canonicalTask(_heading!);
+    if (line.contains('═') || line.contains('─')) {
+      final trimmed = line.trim();
+      if (_separatorRe.hasMatch(trimmed)) {
+        if (_heading != null) {
+          task = _heading!.toUpperCase() == 'START'
+              ? null
+              : _resolveTask(_heading!);
+        }
+        _heading = null;
+        _separator = true;
+        return;
       }
-      _heading = null;
-      _separator = true;
+      final title = _titleRe.firstMatch(trimmed);
+      _heading = _separator ? title?.group(1)?.trim() : null;
+      _separator = false;
       return;
     }
-    final title = _titleRe.firstMatch(trimmed);
-    _heading = _separator ? title?.group(1)?.trim() : null;
+    _heading = null;
     _separator = false;
     // Tracebacks and module_path survive in some older saved error formats.
     if (line.contains('module_path:') || line.trimLeft().startsWith('File ')) {
       final path = _modulePathRe.firstMatch(line);
-      if (path != null) fallbackTask = _canonicalTask(path.group(1)!);
+      if (path != null) fallbackTask = _resolveTask(path.group(1)!);
     }
   }
 }

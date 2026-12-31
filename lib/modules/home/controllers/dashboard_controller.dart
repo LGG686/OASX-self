@@ -115,6 +115,7 @@ class HomeDashboardController extends GetxController {
   static bool _hasCheckedStartupConnection = false;
   Worker? _workspaceSyncWorker;
   final controlScriptList = <String>[].obs;
+  final scriptDisplayOrder = <String>[].obs;
   final isBatchSwitching = false.obs;
 
   /// Current bulk quick schedule state for the active config workbench.
@@ -148,6 +149,7 @@ class HomeDashboardController extends GetxController {
   @override
   void onInit() {
     _loadSelection();
+    _loadScriptDisplayOrder();
     _loadWorkbenchCollectionWidth();
     _loadWorkbenchSplitRatio();
     syncWorkspaceState();
@@ -176,6 +178,54 @@ class HomeDashboardController extends GetxController {
       StorageKey.homeControlScriptList.name,
       jsonEncode(controlScriptList.toList()),
     );
+  }
+
+  void _loadScriptDisplayOrder() {
+    final raw = _storage.read(StorageKey.homeScriptDisplayOrder.name);
+    if (raw == null) {
+      return;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return;
+      }
+      scriptDisplayOrder.value = decoded
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toSet()
+          .toList();
+    } catch (_) {}
+  }
+
+  void _persistScriptDisplayOrder() {
+    _storage.write(
+      StorageKey.homeScriptDisplayOrder.name,
+      jsonEncode(scriptDisplayOrder.toList()),
+    );
+  }
+
+  /// Moves one script inside the persisted top-strip order.
+  void moveScriptDisplayOrder(String scriptName, int delta) {
+    if (delta == 0) {
+      return;
+    }
+    final names = orderedScripts.map((script) => script.name).toList();
+    final index = names.indexOf(scriptName);
+    final target = index + delta;
+    if (index < 0 || target < 0 || target >= names.length) {
+      return;
+    }
+    final moved = names.removeAt(index);
+    names.insert(target, moved);
+    scriptDisplayOrder.value = names;
+    _persistScriptDisplayOrder();
+  }
+
+  /// Clears the custom order and restores the server-provided order.
+  void resetScriptDisplayOrder() {
+    scriptDisplayOrder.clear();
+    _persistScriptDisplayOrder();
   }
 
   void _loadSelection() {

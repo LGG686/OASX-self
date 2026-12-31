@@ -64,6 +64,8 @@ class ScriptStatisticsBattleSummary {
   ScriptStatisticsBattleSummary({
     required this.count,
     required this.avgDurationSeconds,
+    this.wins = 0,
+    this.losses = 0,
   });
 
   /// Builds the summary from server JSON.
@@ -71,6 +73,8 @@ class ScriptStatisticsBattleSummary {
     return ScriptStatisticsBattleSummary(
       count: _readInt(json['count']),
       avgDurationSeconds: _readDouble(json['avg_duration_seconds']),
+      wins: _readInt(json['wins']),
+      losses: _readInt(json['losses']),
     );
   }
 
@@ -79,6 +83,54 @@ class ScriptStatisticsBattleSummary {
 
   /// Average battle duration in seconds.
   final double avgDurationSeconds;
+
+  /// Recorded battle wins.
+  final int wins;
+
+  /// Recorded battle losses.
+  final int losses;
+
+  /// Whether the log contained any recognized battle result.
+  bool get hasOutcome => wins > 0 || losses > 0;
+}
+
+/// One 协同对弈 big-round detail parsed from task logs.
+class ScriptDraftDuelRoundRecord {
+  /// Creates one draft-duel round summary.
+  const ScriptDraftDuelRoundRecord({
+    required this.round,
+    required this.games,
+    required this.wins,
+    required this.losses,
+    this.fanWins,
+  });
+
+  /// Builds one round from server JSON.
+  factory ScriptDraftDuelRoundRecord.fromJson(Map<String, dynamic> json) {
+    final rawFan = json['fan_wins'];
+    return ScriptDraftDuelRoundRecord(
+      round: _readInt(json['round']),
+      games: _readInt(json['games']),
+      wins: _readInt(json['wins']),
+      losses: _readInt(json['losses']),
+      fanWins: rawFan == null ? null : _readInt(rawFan),
+    );
+  }
+
+  /// Big-round index.
+  final int round;
+
+  /// Small games recorded in this big round.
+  final int games;
+
+  /// Small-game wins.
+  final int wins;
+
+  /// Small-game losses.
+  final int losses;
+
+  /// Fan-win count observed on the rank page, if available.
+  final int? fanWins;
 }
 
 /// One run interval belonging to a task on one selected day.
@@ -91,6 +143,8 @@ class ScriptTaskRunRecord {
     required this.battle,
     required DateTime? startTime,
     required DateTime? endTime,
+    this.draftRounds = const [],
+    this.chessRanks = const [],
   })  : _startTime = startTime,
         _endTime = endTime;
 
@@ -99,6 +153,8 @@ class ScriptTaskRunRecord {
     final battleJson = json['battle'];
     final startTimeText = _readString(json['start_time']);
     final endTimeText = _readString(json['end_time']);
+    final draftRoundsJson = json['draft_rounds'];
+    final chessRanksJson = json['chess_ranks'];
     return ScriptTaskRunRecord(
       startTimeText: startTimeText,
       endTimeText: endTimeText,
@@ -110,6 +166,22 @@ class ScriptTaskRunRecord {
           : null,
       startTime: _tryParseDateTime(startTimeText),
       endTime: _tryParseDateTime(endTimeText),
+      draftRounds: draftRoundsJson is List
+          ? draftRoundsJson
+              .whereType<Map>()
+              .map(
+                (item) => ScriptDraftDuelRoundRecord.fromJson(
+                  item.cast<String, dynamic>(),
+                ),
+              )
+              .toList(growable: false)
+          : const [],
+      chessRanks: chessRanksJson is List
+          ? chessRanksJson
+              .map((item) => _readInt(item))
+              .where((rank) => rank > 0)
+              .toList(growable: false)
+          : const [],
     );
   }
 
@@ -124,6 +196,12 @@ class ScriptTaskRunRecord {
 
   /// Optional battle summary for this run.
   final ScriptStatisticsBattleSummary? battle;
+
+  /// 协同对弈 big-round details parsed from this run.
+  final List<ScriptDraftDuelRoundRecord> draftRounds;
+
+  /// 百鬼棋局 final ranks parsed from this run.
+  final List<int> chessRanks;
 
   /// Cached parsed start time.
   final DateTime? _startTime;
@@ -142,6 +220,12 @@ class ScriptTaskRunRecord {
 
   /// Average battle duration exposed for chart and detail widgets.
   double get battleAvgDurationSeconds => battle?.avgDurationSeconds ?? 0;
+
+  /// Recorded battle wins.
+  int get battleWins => battle?.wins ?? 0;
+
+  /// Recorded battle losses.
+  int get battleLosses => battle?.losses ?? 0;
 
   /// Stable key used to restore a selected run after updates.
   String get selectionKey {
@@ -223,6 +307,16 @@ class ScriptTaskStatistics {
 
   /// Optional task-level battle summary.
   final ScriptStatisticsBattleSummary? battle;
+
+  /// All 协同对弈 big rounds across runs of this task.
+  List<ScriptDraftDuelRoundRecord> get draftRounds => [
+        for (final run in runs) ...run.draftRounds,
+      ];
+
+  /// All 百鬼棋局 final ranks across runs of this task.
+  List<int> get chessRanks => [
+        for (final run in runs) ...run.chessRanks,
+      ];
 
   /// Optional run-level details.
   final List<ScriptTaskRunRecord> runs;

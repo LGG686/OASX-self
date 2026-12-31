@@ -31,6 +31,7 @@ class ConfigCollectionPanel extends StatefulWidget {
     required this.onRenameScript,
     required this.onExportScript,
     required this.onDeleteScript,
+    this.allowReorder = false,
   });
 
   final HomeDashboardController controller;
@@ -44,6 +45,7 @@ class ConfigCollectionPanel extends StatefulWidget {
   final Future<void> Function(String scriptName) onRenameScript;
   final Future<void> Function(String scriptName) onExportScript;
   final Future<void> Function(String scriptName) onDeleteScript;
+  final bool allowReorder;
 
   @override
   State<ConfigCollectionPanel> createState() => _ConfigCollectionPanelState();
@@ -180,6 +182,13 @@ class _ConfigCollectionPanelState extends State<ConfigCollectionPanel> {
           child: ConfigCollectionTile(
             controller: widget.controller,
             script: script,
+            allowReorder: widget.allowReorder,
+            canMoveUp: widget.allowReorder && _canMoveScript(script.name, -1),
+            canMoveDown: widget.allowReorder && _canMoveScript(script.name, 1),
+            onMoveUp: () =>
+                widget.controller.moveScriptDisplayOrder(script.name, -1),
+            onMoveDown: () =>
+                widget.controller.moveScriptDisplayOrder(script.name, 1),
             onTap: () => widget.onActivateScript(script.name),
             onTogglePower: () => widget.onTogglePower(
               script.name,
@@ -192,6 +201,15 @@ class _ConfigCollectionPanelState extends State<ConfigCollectionPanel> {
         );
       },
     );
+  }
+
+  bool _canMoveScript(String scriptName, int delta) {
+    final names = widget.controller.orderedScripts
+        .map((script) => script.name)
+        .toList();
+    final index = names.indexOf(scriptName);
+    final target = index + delta;
+    return index >= 0 && target >= 0 && target < names.length;
   }
 
   /// Returns whether the dragged payload may be dropped on the config row.
@@ -282,6 +300,7 @@ class _ConfigCollectionPanelState extends State<ConfigCollectionPanel> {
           onRefreshScriptsTap: widget.onRefreshScriptsTap,
           onAddScriptTap: widget.onAddScriptTap,
           centered: compactHeader,
+          allowReorder: widget.allowReorder,
         );
         if (!compactHeader) {
           return Row(
@@ -466,6 +485,7 @@ class _HeaderActions extends StatelessWidget {
     required this.onRefreshScriptsTap,
     required this.onAddScriptTap,
     required this.centered,
+    required this.allowReorder,
   });
 
   final HomeDashboardController controller;
@@ -474,6 +494,7 @@ class _HeaderActions extends StatelessWidget {
   final VoidCallback onRefreshScriptsTap;
   final VoidCallback onAddScriptTap;
   final bool centered;
+  final bool allowReorder;
 
   @override
   Widget build(BuildContext context) {
@@ -483,6 +504,15 @@ class _HeaderActions extends StatelessWidget {
           ? MainAxisAlignment.center
           : MainAxisAlignment.end,
       children: [
+        if (allowReorder && controller.scriptDisplayOrder.isNotEmpty)
+          IconButton(
+            key: const ValueKey('config-reset-display-order'),
+            tooltip: '恢复默认顺序',
+            onPressed: controller.resetScriptDisplayOrder,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            icon: const Icon(Icons.restore_rounded),
+          ),
         IconButton(
           tooltip: I18n.homeConnectionRetryAction.tr,
           onPressed: refreshingScripts ? null : onRefreshScriptsTap,

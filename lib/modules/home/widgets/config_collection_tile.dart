@@ -16,6 +16,11 @@ class ConfigCollectionTile extends StatelessWidget {
     required this.onRename,
     required this.onExport,
     required this.onDelete,
+    this.allowReorder = false,
+    this.canMoveUp = true,
+    this.canMoveDown = true,
+    this.onMoveUp,
+    this.onMoveDown,
   });
 
   static const _actionSpacing = 8.0;
@@ -27,6 +32,11 @@ class ConfigCollectionTile extends StatelessWidget {
   final VoidCallback onRename;
   final VoidCallback onExport;
   final VoidCallback onDelete;
+  final bool allowReorder;
+  final bool canMoveUp;
+  final bool canMoveDown;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +97,11 @@ class ConfigCollectionTile extends StatelessWidget {
                               script: script,
                               compact: isCompact,
                               accentColor: accentColor,
+                              allowReorder: allowReorder,
+                              canMoveUp: canMoveUp,
+                              canMoveDown: canMoveDown,
+                              onMoveUp: onMoveUp,
+                              onMoveDown: onMoveDown,
                               powerButton: _PowerButton(
                                 onTogglePower: onTogglePower,
                               ),
@@ -133,6 +148,11 @@ class _ScriptMeta extends StatelessWidget {
     required this.accentColor,
     required this.powerButton,
     required this.popupButton,
+    required this.allowReorder,
+    required this.canMoveUp,
+    required this.canMoveDown,
+    required this.onMoveUp,
+    required this.onMoveDown,
   });
 
   final ScriptModel script;
@@ -140,6 +160,31 @@ class _ScriptMeta extends StatelessWidget {
   final Color accentColor;
   final Widget powerButton;
   final Widget popupButton;
+  final bool allowReorder;
+  final bool canMoveUp;
+  final bool canMoveDown;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+
+  List<Widget> _reorderButtons() {
+    if (!allowReorder) {
+      return const [];
+    }
+    return [
+      _ReorderButton(
+        key: ValueKey<String>('config-move-up-${script.name}'),
+        icon: Icons.arrow_upward_rounded,
+        tooltip: '上移',
+        onPressed: canMoveUp ? onMoveUp : null,
+      ),
+      _ReorderButton(
+        key: ValueKey<String>('config-move-down-${script.name}'),
+        icon: Icons.arrow_downward_rounded,
+        tooltip: '下移',
+        onPressed: canMoveDown ? onMoveDown : null,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +208,11 @@ class _ScriptMeta extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 4,
                     runSpacing: 2,
-                    children: [powerButton, popupButton],
+                    children: [
+                      ..._reorderButtons(),
+                      powerButton,
+                      popupButton,
+                    ],
                   ),
                   const SizedBox(height: 4),
                   ConfigCollectionScriptLabel(script: script, centered: true),
@@ -195,6 +244,7 @@ class _ScriptMeta extends StatelessWidget {
             ),
           ),
           const SizedBox(width: ConfigCollectionTile._actionSpacing),
+          ..._reorderButtons(),
           powerButton,
           popupButton,
         ],
@@ -252,6 +302,32 @@ class _RegularAccentBar extends StatelessWidget {
   }
 }
 
+class _ReorderButton extends StatelessWidget {
+  const _ReorderButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 28, height: 32),
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      icon: Icon(icon),
+    );
+  }
+}
+
 class _PowerButton extends StatelessWidget {
   const _PowerButton({required this.onTogglePower});
 
@@ -275,11 +351,21 @@ class _ActionMenuButton extends StatelessWidget {
     required this.onRename,
     required this.onExport,
     required this.onDelete,
+    this.allowReorder = false,
+    this.canMoveUp = true,
+    this.canMoveDown = true,
+    this.onMoveUp,
+    this.onMoveDown,
   });
 
   final VoidCallback onRename;
   final VoidCallback onExport;
   final VoidCallback onDelete;
+  final bool allowReorder;
+  final bool canMoveUp;
+  final bool canMoveDown;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
 
   @override
   Widget build(BuildContext context) {

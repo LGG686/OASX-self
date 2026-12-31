@@ -17,6 +17,7 @@ enum StorageKey {
   temporaryDirectory,
   autoScriptList,
   homeControlScriptList,
+  homeScriptDisplayOrder,
   homeWorkbenchCollectionWidth,
   homeWorkbenchSplitRatio,
   autoDeploy,

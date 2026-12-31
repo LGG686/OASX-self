@@ -96,17 +96,15 @@ ScriptAnalysisSnapshot analyzeErrorLog(ScriptErrorLogDetail detail) {
     );
   }
   final dates = lines.map((line) => line.fileName.substring(0, 10)).toSet();
-  final events =
-      dates
-          .expand(
-            (day) => parseScriptAnalysis(
-              lines,
-              day,
-              fallbackTask: context.fallbackTask,
-            ).events,
-          )
-          .toList()
-        ..sort((a, b) => a.time.compareTo(b.time));
+  final snapshots = parseScriptAnalysisByDates(
+    lines,
+    dates,
+    fallbackTask: context.fallbackTask,
+  );
+  final events = snapshots.values
+      .expand((snapshot) => snapshot.events)
+      .toList()
+    ..sort((a, b) => a.time.compareTo(b.time));
   return ScriptAnalysisSnapshot(events);
 }
 

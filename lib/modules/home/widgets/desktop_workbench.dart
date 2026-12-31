@@ -8,6 +8,7 @@ import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/home/models/config_model.dart';
 import 'package:oasx/modules/home/models/home_workbench_layout.dart';
 import 'package:oasx/modules/home/models/script_statistics_models.dart';
+import 'package:oasx/modules/home/widgets/config_collection_panel.dart';
 import 'package:oasx/modules/home/widgets/config_collection_task_preview.dart';
 import 'package:oasx/modules/home/widgets/config_state_indicator.dart';
 import 'package:oasx/modules/home/widgets/home_workbench_body.dart';
@@ -59,7 +60,6 @@ class DesktopWorkbench extends StatefulWidget {
   const DesktopWorkbench({
     super.key,
     required this.controller,
-    required this.legacy,
     required this.loadingAddScript,
     required this.refreshingScripts,
     required this.onAddScript,
@@ -78,7 +78,6 @@ class DesktopWorkbench extends StatefulWidget {
     required this.onChangeTab,
   });
   final HomeDashboardController controller;
-  final HomeWorkbenchBody legacy;
   final bool loadingAddScript;
   final bool refreshingScripts;
   final VoidCallback onAddScript;
@@ -119,23 +118,39 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
 
   void _manageScripts() => showDialog<void>(
     context: context,
-    builder: (context) => Dialog(
+    builder: (dialogContext) => Dialog(
       child: SizedBox(
-        width: 520,
-        height: MediaQuery.sizeOf(context).height * .8,
+        width: 540,
+        height: MediaQuery.sizeOf(dialogContext).height * .8,
         child: Column(
           children: [
             Align(
               alignment: Alignment.centerRight,
               child: IconButton(
                 tooltip: I18n.back.tr,
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(dialogContext),
                 icon: const Icon(Icons.close),
               ),
             ),
             Expanded(
-              child: widget.legacy.collectionBuilder(
-                HomeWorkbenchLayoutMode.threePane,
+              child: ConfigCollectionPanel(
+                controller: widget.controller,
+                fillHeight: true,
+                allowReorder: true,
+                loadingAddScript: widget.loadingAddScript,
+                refreshingScripts: widget.refreshingScripts,
+                onAddScriptTap: widget.onAddScript,
+                onRefreshScriptsTap: widget.onRefreshScripts,
+                onActivateScript: (scriptName) async {
+                  await widget.onActivateScript(scriptName);
+                  if (dialogContext.mounted) {
+                    Navigator.pop(dialogContext);
+                  }
+                },
+                onTogglePower: widget.onTogglePower,
+                onRenameScript: widget.onRenameScript,
+                onExportScript: widget.onExportScript,
+                onDeleteScript: widget.onDeleteScript,
               ),
             ),
           ],
@@ -198,10 +213,7 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                       final full = mode == HomeWorkbenchLayoutMode.threePane;
                       return Column(
                         children: [
-                          SizedBox(
-                            height: 140,
-                            child: _dateCard(script, expand),
-                          ),
+                          _dateCard(script, expand),
                           const SizedBox(height: 12),
                           Expanded(
                             child: full
@@ -231,28 +243,22 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
   Widget _dateCard(ScriptModel script, VoidCallback? expand) => Card(
     child: Padding(
       padding: const EdgeInsets.all(12),
-      child: Stack(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.only(right: expand == null ? 0 : 40),
-              child: TaskDateDistribution(
-                script: script,
-                selectedDate: _selectedDate,
-                onSelected: (value) => setState(() => _selectedDate = value),
-              ),
+          Expanded(
+            child: TaskDateDistribution(
+              script: script,
+              selectedDate: _selectedDate,
+              onSelected: (value) => setState(() => _selectedDate = value),
             ),
           ),
           if (expand != null)
-            Positioned(
-              right: 0,
-              top: 0,
-              child: IconButton(
-                key: const ValueKey('home-workbench-expand-right-sidebar'),
-                tooltip: I18n.homeRestoreSidebar.tr,
-                onPressed: expand,
-                icon: const Icon(Icons.keyboard_double_arrow_left_rounded),
-              ),
+            IconButton(
+              key: const ValueKey('home-workbench-expand-right-sidebar'),
+              tooltip: I18n.homeRestoreSidebar.tr,
+              onPressed: expand,
+              icon: const Icon(Icons.keyboard_double_arrow_left_rounded),
             ),
         ],
       ),
@@ -477,7 +483,7 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
     final running = script.state.value == ScriptState.running;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -488,11 +494,14 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                     script.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 IconButton(
                   tooltip: I18n.homeQuickRunAll.tr,
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                   onPressed: widget.controller.isBulkQuickScheduling
                       ? null
                       : widget.onBulkQuickRun,
@@ -500,6 +509,9 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                 ),
                 IconButton(
                   tooltip: '脚本联动',
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                   onPressed: widget.controller.toggleLinkMode,
                   icon: Icon(
                     widget.controller.isLinkModeEnabled.value
@@ -511,6 +523,9 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                 IconButton(
                   tooltip: (running ? I18n.stop : I18n.run).tr,
                   iconSize: 18,
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                   onPressed: widget.controller.isDragCopyPendingFor(script.name)
                       ? null
                       : () => widget.onTogglePower(script.name, !running),
@@ -518,10 +533,12 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Row(
               children: [
                 Expanded(child: ConfigCollectionTaskPreview(script: script)),
+                _IdlePolicyMenu(scriptName: script.name),
+                const SizedBox(width: 4),
                 PopupMenuButton<String>(
                   tooltip: '配置操作',
                   onSelected: (value) {
@@ -547,7 +564,7 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
                     PopupMenuItem(value: 'manage', child: Text('调整计划 / 管理脚本')),
                   ],
                   child: const Padding(
-                    padding: EdgeInsets.all(6),
+                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Text('调整计划 ▾'),
                   ),
                 ),
@@ -565,6 +582,142 @@ class _DesktopWorkbenchState extends State<DesktopWorkbench> {
   }
 }
 
+class _IdlePolicyOption {
+  const _IdlePolicyOption(this.value, this.label);
+  final String value;
+  final String label;
+}
+
+const _idlePolicyOptions = <_IdlePolicyOption>[
+  _IdlePolicyOption('goto_main', '前往主界面'),
+  _IdlePolicyOption('close_game', '关闭游戏'),
+  _IdlePolicyOption('close_emulator_or_goto_main', '关闭模拟器&前往主界面'),
+  _IdlePolicyOption('close_emulator_or_close_game', '关闭模拟器&关闭游戏'),
+];
+
+class _IdlePolicyMenu extends StatefulWidget {
+  const _IdlePolicyMenu({required this.scriptName});
+  final String scriptName;
+
+  @override
+  State<_IdlePolicyMenu> createState() => _IdlePolicyMenuState();
+}
+
+class _IdlePolicyMenuState extends State<_IdlePolicyMenu> {
+  String? _value;
+  bool _saving = false;
+  int _loadToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _IdlePolicyMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scriptName != widget.scriptName) {
+      _value = null;
+      _saving = false;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final token = ++_loadToken;
+    final scriptName = widget.scriptName;
+    try {
+      final data = await ApiClient().getScriptTask(
+        scriptName,
+        'Script',
+        fresh: true,
+      );
+      final value = _readIdlePolicy(data);
+      if (!mounted || token != _loadToken) return;
+      setState(() => _value = value);
+    } catch (_) {
+      if (!mounted || token != _loadToken) return;
+      setState(() => _value = null);
+    }
+  }
+
+  String? _readIdlePolicy(Map<String, dynamic> data) {
+    final groups = data['optimization'];
+    if (groups is! List) return null;
+    for (final item in groups) {
+      if (item is! Map) continue;
+      final name = item['name'] ?? item['title'];
+      if (name != I18n.whenTaskQueueEmpty) continue;
+      final value = item['value'];
+      return value is String ? value : null;
+    }
+    return null;
+  }
+
+  Future<void> _select(String value) async {
+    if (_saving || value == _value) return;
+    final scriptName = widget.scriptName;
+    setState(() => _saving = true);
+    try {
+      final ok = await ApiClient().putScriptArg(
+        scriptName,
+        'Script',
+        'optimization',
+        'when_task_queue_empty',
+        'enum',
+        value,
+      );
+      if (!mounted || widget.scriptName != scriptName) return;
+      if (ok) {
+        setState(() => _value = value);
+      } else {
+        Get.snackbar(I18n.tip.tr, '空闲策略切换失败');
+      }
+    } catch (_) {
+      if (mounted && widget.scriptName == scriptName) {
+        Get.snackbar(I18n.tip.tr, '空闲策略切换失败');
+      }
+    } finally {
+      if (mounted && widget.scriptName == scriptName) {
+        setState(() => _saving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      key: ValueKey('idle-policy-menu-${widget.scriptName}'),
+      tooltip: I18n.whenTaskQueueEmpty.tr,
+      enabled: !_saving,
+      onSelected: _select,
+      itemBuilder: (_) => [
+        for (final option in _idlePolicyOptions)
+          PopupMenuItem<String>(
+            value: option.value,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: option.value == _value
+                      ? const Icon(Icons.check, size: 16)
+                      : null,
+                ),
+                const SizedBox(width: 4),
+                Text(option.label),
+              ],
+            ),
+          ),
+      ],
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Text('空闲策略 ▾'),
+      ),
+    );
+  }
+}
+
 /// Next-run dates, not speculative future recurring executions.
 Map<DateTime, int> scheduledDayCounts(ScriptModel script) {
   final counts = <DateTime, int>{};
@@ -577,7 +730,7 @@ Map<DateTime, int> scheduledDayCounts(ScriptModel script) {
   return counts;
 }
 
-class TaskDateDistribution extends StatelessWidget {
+class TaskDateDistribution extends StatefulWidget {
   const TaskDateDistribution({
     super.key,
     required this.script,
@@ -588,95 +741,134 @@ class TaskDateDistribution extends StatelessWidget {
   final DateTime? selectedDate;
   final ValueChanged<DateTime?> onSelected;
   @override
+  State<TaskDateDistribution> createState() => _TaskDateDistributionState();
+}
+
+class _TaskDateDistributionState extends State<TaskDateDistribution> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) => Obx(() {
-    final counts = scheduledDayCounts(script);
+    final counts = scheduledDayCounts(widget.script);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final colors = Theme.of(context).colorScheme;
+    final selectedDate = widget.selectedDate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            const Text('任务日期分布'),
-            const SizedBox(width: 8),
-            Text('未来7天', style: Theme.of(context).textTheme.bodySmall),
-            const Spacer(),
-            Text(
-              '共${counts.values.fold<int>(0, (a, b) => a + b)}项',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-        Expanded(
-          child: Center(
-            key: const ValueKey('task-date-distribution-center'),
+        InkWell(
+          key: const ValueKey('task-date-distribution-toggle'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(
               children: [
-                for (var i = 0; i < 8; i++) ...[
-                  if (i > 0) const SizedBox(width: 4),
-                  Expanded(
-                    child: Builder(
-                      builder: (context) {
-                        final date = DateTime(
-                          today.year,
-                          today.month,
-                          today.day + i,
-                        );
-                        final selected = selectedDate == date;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => onSelected(selected ? null : date),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                i == 0
-                                    ? '今天'
-                                    : [
-                                        '周一',
-                                        '周二',
-                                        '周三',
-                                        '周四',
-                                        '周五',
-                                        '周六',
-                                        '周日',
-                                      ][date.weekday - 1],
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(9),
-                                  color: selected
-                                      ? colors.primaryContainer
-                                      : colors.surfaceContainerHigh,
-                                  border: Border.all(
-                                    color: selected
-                                        ? colors.primary.withValues(alpha: .35)
-                                        : Colors.transparent,
-                                  ),
-                                ),
-                                child: Text(
-                                  '${counts[date] ?? 0}',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                Icon(
+                  _expanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_right_rounded,
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                const Text('任务日期分布'),
+                const SizedBox(width: 8),
+                Text('未来7天', style: Theme.of(context).textTheme.bodySmall),
+                if (selectedDate != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '已选 ${selectedDate.month}/${selectedDate.day}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.primary,
                     ),
                   ),
                 ],
+                const Spacer(),
+                Text(
+                  '共${counts.values.fold<int>(0, (a, b) => a + b)}项',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
         ),
+        if (_expanded) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 86,
+            child: Center(
+              key: const ValueKey('task-date-distribution-center'),
+              child: Row(
+                children: [
+                  for (var i = 0; i < 8; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(
+                      child: Builder(
+                        builder: (context) {
+                          final date = DateTime(
+                            today.year,
+                            today.month,
+                            today.day + i,
+                          );
+                          final selected = selectedDate == date;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => widget.onSelected(
+                              selected ? null : date,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  i == 0
+                                      ? '今天'
+                                      : [
+                                          '周一',
+                                          '周二',
+                                          '周三',
+                                          '周四',
+                                          '周五',
+                                          '周六',
+                                          '周日',
+                                        ][date.weekday - 1],
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  height: 38,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(9),
+                                    color: selected
+                                        ? colors.primaryContainer
+                                        : colors.surfaceContainerHigh,
+                                    border: Border.all(
+                                      color: selected
+                                          ? colors.primary.withValues(alpha: .35)
+                                          : Colors.transparent,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${counts[date] ?? 0}',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   });

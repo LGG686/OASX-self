@@ -1,6 +1,9 @@
+import 'dart:async';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +11,7 @@ import 'package:oasx/api/api_client.dart';
 import 'action_path_card.dart';
 import 'package:oasx/modules/home/models/script_analysis_models.dart';
 import 'package:oasx/modules/log/log_browser_models.dart';
+import 'package:oasx/modules/log/models/log_task_context.dart';
 import 'package:oasx/translation/i18n_content.dart';
 
 class ScriptAnalysisPanel extends StatefulWidget {
@@ -26,7 +30,10 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
   Map<String, ScriptAnalysisSnapshot> _recentSnapshots = const {};
   String _error = '';
   bool _loading = true;
+  bool _refreshing = false;
+  int _loadingPage = 0;
   int _revision = 0;
+  final Map<String, ScriptAnalysisSnapshot> _snapshotCache = {};
 
   @override
   void initState() {
@@ -42,9 +49,13 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
 
   Future<void> _loadDates() async {
     final revision = ++_revision;
+    _snapshotCache.clear();
     setState(() {
       _loading = true;
+      _refreshing = false;
+      _loadingPage = 0;
       _snapshot = null;
+      _recentSnapshots = const {};
       _error = '';
     });
     try {
@@ -62,6 +73,7 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
       setState(() {
         _error = error.toString();
         _loading = false;
+        _refreshing = false;
       });
     }
   }
@@ -69,16 +81,18 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
   Future<void> _loadAnalysis([int? expectedRevision]) async {
     final revision = expectedRevision ?? ++_revision;
     setState(() {
-      _loading = true;
-      _snapshot = null;
+      _loading = _snapshot == null;
+      _refreshing = _snapshot != null;
+      _loadingPage = 0;
       _error = '';
     });
     try {
       final byKey = <String, ScriptLogLine>{};
       final trendDates = _dates.take(7).toList();
-      final oldestRequiredDate = trendDates.isEmpty
-          ? _dateKey
-          : trendDates.last;
+      final requiredDates = <String>{_dateKey, ...trendDates};
+      final oldestRequiredDate = requiredDates.reduce(
+        (left, right) => left.compareTo(right) <= 0 ? left : right,
+      );
       String? cursor;
       for (var page = 0; page < 100; page++) {
         final window = await ApiClient().getScriptLogWindow(
@@ -89,6 +103,9 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
         );
         for (final line in window.lines) {
           byKey[line.key] = line;
+        }
+        if (mounted && revision == _revision && _snapshot == null) {
+          setState(() => _loadingPage = page + 1);
         }
         final oldestFileName = window.lines.isEmpty
             ? ''
@@ -112,10 +129,7 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
               ? fileCompare
               : left.lineNo.compareTo(right.lineNo);
         });
-      final snapshots = parseScriptAnalysisByDates(lines, {
-        _dateKey,
-        ...trendDates,
-      });
+      final snapshots = await _parseSnapshots(lines, requiredDates);
       final result =
           snapshots[_dateKey] ?? const ScriptAnalysisSnapshot([]);
       final recentSnapshots = <String, ScriptAnalysisSnapshot>{
@@ -123,23 +137,95 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
           date: snapshots[date] ?? const ScriptAnalysisSnapshot([]),
       };
       if (!mounted || revision != _revision) return;
+      _snapshotCache
+        ..clear()
+        ..addAll(snapshots);
       setState(() {
         _snapshot = result;
         _recentSnapshots = recentSnapshots;
         _loading = false;
+        _refreshing = false;
+        _loadingPage = 0;
       });
     } catch (error) {
       if (!mounted || revision != _revision) return;
       setState(() {
         _error = error.toString();
         _loading = false;
+        _refreshing = false;
+        _loadingPage = 0;
       });
     }
   }
 
+  Future<Map<String, ScriptAnalysisSnapshot>> _parseSnapshots(
+    List<ScriptLogLine> lines,
+    Set<String> dates,
+  ) {
+    final canonicalIndex = buildTaskCanonicalIndex();
+    if (kIsWeb) {
+      return Future<Map<String, ScriptAnalysisSnapshot>>.value(
+        parseScriptAnalysisByDates(
+          lines,
+          dates,
+          taskCanonicalIndex: canonicalIndex,
+        ),
+      );
+    }
+    return Isolate.run(
+      () => parseScriptAnalysisByDates(
+        lines,
+        dates,
+        taskCanonicalIndex: canonicalIndex,
+      ),
+    );
+  }
+
+  Map<String, ScriptAnalysisSnapshot> _recentFromCache() {
+    return <String, ScriptAnalysisSnapshot>{
+      for (final date in _dates.take(7))
+        date: _snapshotCache[date] ?? const ScriptAnalysisSnapshot([]),
+    };
+  }
+
+  void _selectDate(String date) {
+    if (date == _dateKey) return;
+    final cached = _snapshotCache[date];
+    setState(() {
+      _dateKey = date;
+      _error = '';
+      if (cached != null) {
+        _snapshot = cached;
+        _recentSnapshots = _recentFromCache();
+        _loading = false;
+        _refreshing = false;
+        _loadingPage = 0;
+      } else {
+        _snapshot = null;
+        _loading = true;
+        _refreshing = false;
+        _loadingPage = 0;
+      }
+    });
+    if (cached == null) unawaited(_loadAnalysis());
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading && _snapshot == null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            if (_loadingPage > 0) ...[
+              const SizedBox(height: 12),
+              Text('正在读取运行日志（第 $_loadingPage 页）…'),
+            ],
+          ],
+        ),
+      );
+    }
     final snapshot = _snapshot;
     return RefreshIndicator(
       onRefresh: () => _loadAnalysis(),
@@ -148,6 +234,10 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
         padding: const EdgeInsets.all(4),
         children: [
           _toolbar(),
+          if (_refreshing) ...[
+            const SizedBox(height: 8),
+            const LinearProgressIndicator(minHeight: 2),
+          ],
           const SizedBox(height: 12),
           if (_error.isNotEmpty)
             Padding(
@@ -194,8 +284,7 @@ class _ScriptAnalysisPanelState extends State<ScriptAnalysisPanel> {
               .toList(),
           onChanged: (date) {
             if (date == null) return;
-            _dateKey = date;
-            _loadAnalysis();
+            _selectDate(date);
           },
         ),
         const Spacer(),
