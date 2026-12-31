@@ -95,7 +95,11 @@ jobs:
         shell: bash
         run: |
           if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "Release $TAG_NAME already exists."
+            gh release edit "$TAG_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Release $TAG_NAME" \
+              --notes-file CHANGELATEST.md
+            echo "Release $TAG_NAME already exists; updated notes."
             exit 0
           fi
 

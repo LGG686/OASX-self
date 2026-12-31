@@ -101,6 +101,9 @@ final RegExp _swipePattern = RegExp(
 final RegExp _humanTrailPattern = RegExp(
   r'HumanTrail\s+\(\s*(\d+),\s*(\d+)\)\s*->\s*\(\s*(\d+),\s*(\d+)\).*?\btrail=([0-9,;\s]+)',
 );
+final RegExp _humanTrailContinuationPattern = RegExp(
+  r'^(?:trail=)?[0-9,; ]+$',
+);
 
 class _PendingTrail {
   const _PendingTrail({
@@ -180,7 +183,42 @@ Map<String, ScriptAnalysisSnapshot> parseScriptAnalysisByDates(
     for (final date in dateKeys) date: <ScriptActionEvent>[],
   };
   final pendingTrails = <_PendingTrail>[];
-  for (final line in lines) {
+  ScriptLogLine? pendingTrailHeader;
+  String? pendingTrailText;
+  for (final rawLine in lines) {
+    var line = rawLine;
+    if (pendingTrailHeader != null) {
+      final trimmed = line.text.trim();
+      if (trimmed.isNotEmpty &&
+          _humanTrailContinuationPattern.hasMatch(trimmed)) {
+        final pending = pendingTrailText!;
+        final needsSpace = !pending.endsWith(' ') && trimmed.startsWith('trail=');
+        pendingTrailText = '$pending${needsSpace ? ' ' : ''}${line.text}';
+        final match = _humanTrailPattern.firstMatch(pendingTrailText!);
+        final points = match == null
+            ? null
+            : _parseHumanTrailPoints(
+                match.group(5)!,
+                double.parse(match.group(3)!),
+                double.parse(match.group(4)!),
+              );
+        if (points == null) continue;
+        final header = pendingTrailHeader!;
+        line = ScriptLogLine(
+          fileName: header.fileName,
+          lineNo: header.lineNo,
+          offset: header.offset,
+          byteLength: pendingTrailText!.length,
+          text: pendingTrailText!,
+          lineTruncated: header.lineTruncated,
+        );
+        pendingTrailHeader = null;
+        pendingTrailText = null;
+      } else {
+        pendingTrailHeader = null;
+        pendingTrailText = null;
+      }
+    }
     final fileDate = line.fileName.length >= 10
         ? line.fileName.substring(0, 10)
         : '';
@@ -250,8 +288,13 @@ Map<String, ScriptAnalysisSnapshot> parseScriptAnalysisByDates(
               endY: endY,
             ),
           );
+          continue;
         }
       }
+      // Rich wraps long trail tokens at the 160-column file log width.
+      // Keep the header until the continuation line(s) complete the trail.
+      pendingTrailHeader = line;
+      pendingTrailText = text;
       continue;
     }
 

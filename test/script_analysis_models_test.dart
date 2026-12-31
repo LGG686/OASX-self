@@ -86,6 +86,55 @@ void main() {
     expect(swipe.trail.map((point) => point.y).toList(), [200, 250, 400]);
   });
 
+  test('parses HumanTrail trail wrapped onto continuation lines', () {
+    final result = parseScriptAnalysis([
+      line(1, '[Task] ActivityShikigami (Enable, 5, now)'),
+      line(
+        2,
+        '2026-09-03 08:26:20.000 | human_swipe.py:0023 | INFO | '
+        'HumanTrail (1171,200) -> (1165,342) duration=0.111s points=3'
+        '                                                        ',
+      ),
+      line(
+        3,
+        'trail=1171,202;1167,247;1165,342'
+        '                                                        ',
+      ),
+      line(
+        4,
+        '2026-09-03 08:26:20.205 | control.py:0179 | INFO | '
+        '[0.17s] Swipe (1171,  200) -> (1165,  342)',
+      ),
+    ], '2026-09-03');
+
+    expect(result.events, hasLength(1));
+    final swipe = result.events.single;
+    expect(swipe.control, 'HumanSwipe');
+    expect(swipe.hasTrail, isTrue);
+    expect(swipe.trail.map((point) => point.x).toList(), [1171, 1167, 1165]);
+    expect(swipe.trail.map((point) => point.y).toList(), [202, 247, 342]);
+  });
+
+  test('rejoins HumanTrail continuation split inside a coordinate', () {
+    final result = parseScriptAnalysis([
+      line(1, '[Task] ActivityShikigami (Enable, 5, now)'),
+      line(
+        2,
+        '2026-09-03 08:26:20.000 | human_swipe.py:0023 | INFO | '
+        'HumanTrail (100,200) -> (300,400) duration=0.200s points=3'
+        '                                                        ',
+      ),
+      line(3, 'trail=100,200;200,250;30'),
+      line(4, '0,400'),
+    ], '2026-09-03');
+
+    expect(result.events, hasLength(1));
+    final swipe = result.events.single;
+    expect(swipe.hasTrail, isTrue);
+    expect(swipe.trail.map((point) => point.x).toList(), [100, 200, 300]);
+    expect(swipe.trail.map((point) => point.y).toList(), [200, 250, 400]);
+  });
+
   test('filters analysis events by task', () {
     final result = parseScriptAnalysis([
       line(1, '[Task] AreaBoss (Enable, 5, now)'),
